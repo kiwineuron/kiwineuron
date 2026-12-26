@@ -1,3 +1,5 @@
+import {createKiwiIntro} from './kiwi-intro.js';
+
 const endpoint = document.querySelector('meta[name="visitor-map-api"]')?.content
   || new URL('./api/visitors', location.href);
 const storageKey = 'kiwineuron-map-check-in';
@@ -26,11 +28,7 @@ panel.innerHTML = `
       <button type="button" class="visitor-map-tool" aria-label="Reset map view">↺</button>
     </div>
     <div class="visitor-map-intro" hidden>
-      <div class="visitor-map-landscape" aria-hidden="true">
-        <div class="visitor-map-ground"></div>
-        <div class="visitor-map-kiwi"></div>
-        <div class="visitor-map-bush"></div>
-      </div>
+      <canvas class="visitor-map-cinematic" width="720" height="340" aria-hidden="true"></canvas>
       <button class="visitor-map-skip" type="button">Skip animation</button>
     </div>
   </div>
@@ -55,7 +53,8 @@ document.body.append(trigger, panel);
 const $ = selector => panel.querySelector(selector);
 const summary = $('.visitor-map-summary');
 const selection = $('.visitor-map-selection');
-const canvas = $('canvas');
+const canvas = $('.visitor-map-canvas');
+const introCanvas = $('.visitor-map-cinematic');
 const context = canvas.getContext('2d');
 const countryList = $('.visitor-map-countries');
 const form = $('form');
@@ -77,9 +76,6 @@ let counts = [];
 let drag;
 let introShown = false;
 let introFrame;
-
-// Reuse the homepage mascot in the map opening.
-$('.visitor-map-kiwi').innerHTML = kiwi;
 
 function showCountry(country, count) {
   selection.hidden = false;
@@ -141,17 +137,23 @@ function playIntro() {
   intro.hidden = false;
   controls.inert = true;
   canvas.inert = true;
+  let drawIntro;
+  try {
+    drawIntro = createKiwiIntro(introCanvas, land);
+  } catch {
+    finishIntro();
+    return;
+  }
   const start = performance.now();
-  const newZealand = places.get('NZ');
+  drawIntro(0);
   function animate(now) {
-    const progress = Math.min(1, Math.max(0, (now - start - 1150) / 2050));
-    const eased = progress * progress * (3 - 2 * progress);
-    scale = 1 + 5 * (1 - eased);
-    offsetX = -newZealand.x * (scale - 1);
-    offsetY = -newZealand.y * (scale - 1);
-    draw();
-    if (progress < 1) introFrame = requestAnimationFrame(animate);
-    else finishIntro(document.activeElement === skip);
+    const seconds = (now - start) / 1000;
+    if (seconds >= 3) {
+      finishIntro(document.activeElement === skip);
+      return;
+    }
+    drawIntro(seconds);
+    introFrame = requestAnimationFrame(animate);
   }
   introFrame = requestAnimationFrame(animate);
 }
