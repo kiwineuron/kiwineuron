@@ -2,6 +2,19 @@ const W = 720;
 const H = 340;
 const TAU = Math.PI * 2;
 const radians = Math.PI / 180;
+const globeCenter = {longitude: 155 * radians, latitude: -24 * radians};
+const islandCenter = {longitude: 173 * radians, latitude: -41.5 * radians};
+const longitudeDelta = islandCenter.longitude - globeCenter.longitude;
+const islandSin = Math.sin(islandCenter.latitude);
+const islandCos = Math.cos(islandCenter.latitude);
+const globeSin = Math.sin(globeCenter.latitude);
+const globeCos = Math.cos(globeCenter.latitude);
+const islandOnGlobe = {
+  x: islandCos * Math.sin(longitudeDelta),
+  y: globeSin * islandCos * Math.cos(longitudeDelta) - globeCos * islandSin
+};
+const earthRadius = 126;
+export const kiwiIntroDuration = 4;
 const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value));
 const mix = (a, b, t) => a + (b - a) * t;
 const ease = (start, end, time) => {
@@ -191,12 +204,13 @@ function kiwi(ctx, t) {
   ctx.restore();
 }
 
-function splash(ctx, t) {
-  const life = clamp((t - .88) / .49);
+function splash(ctx, t, x, y, scale) {
+  const life = clamp((t - 1.01) / .69);
   if (!life || life >= 1) return;
   const rng = randomSequence(315);
   ctx.save();
-  ctx.translate(414, 245);
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
   ctx.strokeStyle = '#eafbec';
   for (let i = 0; i < 3; i++) {
     const p = clamp(life * 1.45 - i * .19);
@@ -218,26 +232,23 @@ function splash(ctx, t) {
   ctx.restore();
 }
 
-function overhead(ctx, t) {
-  const climb = ease(.93, 1.88, t);
-  const scale = mix(2.65, .56, climb);
+function makeCanopy() {
+  const canopy = makeCanvas(1760, 1760);
+  const ctx = canopy.getContext('2d');
   const rng = randomSequence(549);
   ctx.fillStyle = '#344f3f';
-  ctx.fillRect(0, 0, W, H);
-  ctx.save();
-  ctx.translate(W / 2, H / 2);
-  ctx.rotate(mix(-.11, .15, climb));
-  ctx.scale(scale, scale);
-  ellipse(ctx, 0, 0, 98, 63, '#809264', -.13);
-  ellipse(ctx, 19, 8, 37, 22, '#4a766b', -.28);
-  ellipse(ctx, 17, 5, 29, 15, '#a5c7ab', -.28);
+  ctx.fillRect(0, 0, canopy.width, canopy.height);
+  ctx.translate(canopy.width / 2, canopy.height / 2);
+  ellipse(ctx, -19, -8, 98, 63, '#809264', -.13);
+  ellipse(ctx, 0, 0, 37, 22, '#4a766b', -.20);
+  ellipse(ctx, -2, -2, 29, 15, '#a5c7ab', -.20);
   for (let i = 0; i < 345; i++) {
     const a = rng() * TAU;
     const d = 75 + Math.sqrt(rng()) * (i < 115 ? 265 : 740);
-    const x = Math.cos(a) * d;
-    const y = Math.sin(a) * d;
+    const x = Math.cos(a) * d - 19;
+    const y = Math.sin(a) * d - 8;
     const size = 12 + rng() * 29;
-    if (Math.hypot(x, y * 1.4) < 101) continue;
+    if (Math.hypot(x + 19, (y + 8) * 1.4) < 101) continue;
     ellipse(ctx, x + 9, y + 13, size * 1.05, size * .9, '#16382c77');
     const color = ['#234f39', '#376748', '#4e7850', '#638756', '#7c995b'][i % 5];
     for (let crown = 0; crown < 4; crown++) {
@@ -247,11 +258,22 @@ function overhead(ctx, t) {
     }
     ellipse(ctx, x - size * .13, y - size * .22, size * .66, size * .39, '#cde78a23', -.32);
   }
+  return canopy;
+}
+
+function overhead(ctx, canopy, t, x, y) {
+  const climb = ease(1.13, 2.35, t);
+  const scale = 3.1 * Math.pow(.48 / 3.1, climb);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(mix(-.03, .12, climb));
+  ctx.scale(scale, scale * mix(.53, 1, climb));
+  ctx.drawImage(canopy, -canopy.width / 2, -canopy.height / 2);
   ctx.restore();
 }
 
 function clouds(ctx, t) {
-  const pass = ease(1.41, 2.27, t);
+  const pass = ease(1.79, 3.18, t);
   const rng = randomSequence(609);
   for (let i = 0; i < 23; i++) {
     const x = rng() * W;
@@ -274,10 +296,6 @@ function makeGlobe(land) {
   const globe = makeCanvas(size, size);
   const ctx = globe.getContext('2d');
   const pixels = ctx.createImageData(size, size);
-  const longitude = 155 * radians;
-  const latitude = -24 * radians;
-  const sinLat = Math.sin(latitude);
-  const cosLat = Math.cos(latitude);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const nx = (x + .5) / (size / 2) - 1;
@@ -285,8 +303,8 @@ function makeGlobe(land) {
       const rho = Math.hypot(nx, ny);
       if (rho >= 1) continue;
       const z = Math.sqrt(1 - rho * rho);
-      const lat = Math.asin(ny * cosLat + z * sinLat);
-      const lon = longitude + Math.atan2(nx, z * cosLat - ny * sinLat);
+      const lat = Math.asin(ny * globeCos + z * globeSin);
+      const lon = globeCenter.longitude + Math.atan2(nx, z * globeCos - ny * globeSin);
       const mx = Math.floor((lon / radians + 540) * 2) % W;
       const my = Math.floor((85 - lat / radians) * 2);
       const terrain = (landMask[(my * W + mx) * 4 + 3] || 0) / 255;
@@ -306,12 +324,12 @@ function makeGlobe(land) {
   return globe;
 }
 
-function drawGlobe(ctx, globe, t) {
-  const reveal = ease(1.99, 2.79, t);
-  const radius = mix(576, 126, reveal);
-  const x = mix(251, 360, reveal);
-  const y = mix(-177, 168, reveal);
-  ctx.fillStyle = '#102933';
+function drawGlobe(ctx, globe, t, camera) {
+  const {radius, targetX, targetY} = camera;
+  const x = targetX - islandOnGlobe.x * radius;
+  const y = targetY - islandOnGlobe.y * radius;
+  const unfurl = ease(3.51, 4, t);
+  ctx.fillStyle = `rgb(${mix(16, 142, unfurl)} ${mix(41, 188, unfurl)} ${mix(51, 177, unfurl)})`;
   ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = wash(ctx, x, y, radius + 105, '#61a8a487', '#17384200');
   ctx.fillRect(0, 0, W, H);
@@ -322,27 +340,38 @@ function drawGlobe(ctx, globe, t) {
     const star = .35 + rng() * .58;
     ellipse(ctx, sx, sy, star, star, '#e6f3da77');
   }
-  ctx.drawImage(globe, x - radius, y - radius, radius * 2, radius * 2);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(mix(1, 2.65, unfurl), mix(1, .88, unfurl));
+  ctx.drawImage(globe, -radius, -radius, radius * 2, radius * 2);
   ctx.strokeStyle = '#b4e4d787';
   ctx.lineWidth = 1.6;
   ctx.beginPath();
-  ctx.arc(x, y, radius, 0, TAU);
+  ctx.arc(0, 0, radius, 0, TAU);
   ctx.stroke();
+  ctx.restore();
 }
 
 // Natural Earth outlines for the North Island, South Island and nearby islands.
 const newZealand = new Path2D("M1,-2.5 2,-2.5 3,-3.5 4,-4 5,-5 6.5,-6 7,-6.5 8,-6.5 8.5,-7 9,-7 8.5,-6 8,-6 8,-5.5 8,-5 7.5,-4.5 8,-3.5 7,-2.5 8,-3 8.5,-4 8,-4 8.5,-5 9,-5 9,-5.5 9,-6 9.5,-6 10,-6 10.5,-6 11,-6 11,-5.5 11.5,-6 11.5,-5 11,-4.5 11,-4 10,-3.5 9.5,-3 10,-3 11.5,-4 12.5,-5 12.5,-3.5 11.5,-3 11,-2.5 10.5,-2 10,-1.5 9.5,-1 9.5,-0.5 10,0 10.5,0.5 10,2 10.5,2 11,2 11.5,3 11,4 9.5,6 9,7 8,7.5 8,8.5 7.5,9.5 5.5,11.5 5,12 3,16 2,17.5 1.5,18.5 0.5,18.5 -1,19.5 -1.5,20.5 -2.5,21 -3.5,21.5 -3,22 -2.5,22.5 -2.5,23 -3.5,23 -4,23 -4.5,23.5 -3,23.5 -2.5,23.5 -2.5,24 -2,24.5 -1.5,25.5 -0.5,26 0.5,26 1,26.5 1,27.5 1,28 0.5,28.5 0,28.5 -0.5,28.5 -1.5,28.5 -2.5,28 -4,28 -4.5,28 -3.5,27.5 -4.5,27 -4.5,26.5 -5,27 -5.5,27.5 -5.5,28 -6,28.5 -6.5,28.5 -7,28 -7.5,27 -8.5,26.5 -8.5,27 -8,28 -7.5,29 -8.5,29.5 -9,30 -10,30 -10.5,30.5 -11.5,31 -12,31.5 -13.5,31.5 -14,31.5 -14,32.5 -14.5,33 -16,33 -15.5,33.5 -15,33.5 -16,36.5 -16,37.5 -16,39 -16.5,41 -18,41 -17,41.5 -17,42.5 -18,44 -18.5,44.5 -19,46.5 -19.5,48 -20.5,50 -20.5,50.5 -20.5,51 -20,51.5 -20,52 -20,52.5 -20.5,52.5 -21,52.5 -23,53.5 -24,54 -24.5,55 -25.5,56 -27.5,58 -29,60 -29.5,60.5 -30,60.5 -33,61.5 -35,61.5 -36.5,61.5 -37.5,61 -38,61 -39.5,61 -40,61.5 -41,61 -41.5,61.5 -42,61 -42,60.5 -42,60 -42,59.5 -42.5,59 -43,58.5 -43.5,58.5 -44.5,58 -46,58.5 -46.5,58.5 -47.5,56.5 -48,56.5 -49,56 -49.5,56 -50.5,56.5 -50.5,57 -53,57 -55.5,56.5 -56.5,56.5 -56.5,55.5 -54.5,53.5 -55.5,54 -56.5,54.5 -57,54.5 -56.5,53.5 -56.5,53 -56.5,52.5 -57.5,53.5 -58.5,53.5 -58.5,53 -58.5,52 -58.5,51.5 -55.5,51.5 -54.5,51 -54,50.5 -55.5,50.5 -56,49.5 -55.5,49 -54,48.5 -55,48.5 -56.5,48.5 -56.5,47.5 -56,47 -54.5,47 -55,46.5 -55,45.5 -53.5,46.5 -52.5,47 -53,46 -52.5,45.5 -52,45.5 -53,45 -53.5,44.5 -54,44 -54,43.5 -53,42.5 -52.5,43 -51.5,43 -52,42.5 -52.5,42 -52,41.5 -50.5,40 -50,41.5 -49.5,41 -49.5,40.5 -50,40 -50,39.5 -49.5,39.5 -49,39 -47.5,37.5 -47,37 -46.5,37.5 -46,38 -46,37.5 -46,37 -46.5,36 -45,34.5 -43,32.5 -41.5,31 -41,30.5 -39,29.5 -38,30 -37.5,30 -36,28.5 -35.5,28.5 -35,29 -34.5,29 -35,28 -34.5,27.5 -33,26.5 -31.5,25.5 -30,25 -29,24.5 -28.5,24.5 -28.5,24 -28.5,23.5 -28,23.5 -28.5,23 -27,22 -26,21 -25.5,21 -25.5,20.5 -25,20 -24.5,19.5 -24,20 -23.5,20 -23.5,19.5 -24.5,19.5 -23.5,19 -23,18.5 -22,18.5 -21.5,19 -22,18.5 -22.5,18 -21.5,17.5 -21,17.5 -20.5,18.5 -20.5,17.5 -20.5,17 -19.5,16 -18.5,14.5 -18,15 -18,16 -18,16.5 -17.5,16.5 -17.5,15.5 -18,14.5 -16.5,12 -16,11.5 -15.5,11.5 -15,11.5 -15.5,11 -15.5,9.5 -15,8.5 -15,7 -14,5.5 -13.5,3.5 -13,3 -12,3 -11.5,2.5 -10.5,2 -9.5,0.5 -9,-0.5 -8,-3.5 -7.5,-6.5 -6.5,-9 -5,-10.5 -3,-12 -2.5,-12 -1.5,-12 -0.5,-12 -2.5,-11.5 -2.5,-10.5 -2.5,-10 -2.5,-9.5 -2,-8.5 -1,-8 0,-8 0.5,-6.5 0.5,-5 0.5,-4 1,-2.5ZM8,-7.5 7,-7 7,-7.5 7.5,-8.5 8,-9 8.5,-9.5 8.5,-8.5 8,-7.5ZM-56.5,50 -56.5,50.5 -56.5,51 -57,50.5 -57.5,50.5 -58,50.5 -58,49.5 -57,49.5 -56.5,49.5 -56.5,50ZM-54,44 -54,45.5 -54.5,45.5 -55,45 -54.5,44 -54,44ZM-43.5,64.5 -43.5,65 -44.5,64.5 -44.5,65 -44,65.5 -43.5,66 -43,65.5 -42.5,66.5 -43,67 -43.5,67 -45,67.5 -46,68 -46.5,68 -47,68 -48,69 -49,69 -49.5,69 -49,68.5 -48.5,67.5 -48.5,67 -48,66.5 -47.5,66 -47.5,65.5 -47,65 -47,63.5 -47,62.5 -45.5,62.5 -43.5,64.5ZM23,-62.5 23,-62 22.5,-62 22,-62.5 21,-63 21,-63.5 21,-64.5 21.5,-65 22,-64.5 22.5,-64 23,-62.5ZM2.5,-79 2.5,-78 3,-78.5 3.5,-79 4,-80 4,-79 4.5,-78.5 6,-78 6.5,-77.5 7,-77 7.5,-77.5 8.5,-77.5 10,-76.5 10,-76 10,-75.5 10,-75 10.5,-74.5 11,-74.5 11.5,-75 12,-75 12.5,-74 12.5,-73.5 13,-73 13,-72.5 14,-71 14,-70.5 13.5,-70 14,-68.5 12.5,-68.5 13.5,-67.5 14,-66 14.5,-65 16,-62.5 16,-61.5 16,-60.5 16,-60 16.5,-58.5 16,-58 15.5,-56.5 15.5,-56 16,-56 16.5,-55.5 17,-55 17.5,-55.5 17.5,-56 18.5,-55 20,-54.5 20.5,-54 21,-53.5 21,-52 21.5,-51.5 22,-51.5 23,-51.5 23,-52 23,-53.5 22.5,-55.5 22.5,-56.5 22.5,-57 22.5,-57.5 22,-58.5 22,-59 21.5,-59.5 21.5,-60 22,-60.5 22.5,-59.5 23,-59 24,-57 25,-57 25,-56.5 25.5,-55.5 26,-54.5 26.5,-51.5 27,-49 28,-47.5 28,-47 27.5,-47.5 27.5,-47 28,-46.5 28.5,-46 29,-46 29.5,-46 32.5,-44 34,-43.5 37.5,-42 38.5,-42 39,-42 40,-42.5 41,-43 42,-44.5 42.5,-45.5 43.5,-46 44,-46.5 44.5,-47 45,-47.5 47.5,-47 48,-46.5 49.5,-46 50,-45.5 49.5,-45 49,-43.5 48.5,-42.5 48,-39.5 48,-36.5 47.5,-35.5 46.5,-34.5 46,-33.5 45,-33.5 44.5,-31.5 44,-29.5 44.5,-29 44.5,-28.5 44,-27 44,-27.5 43.5,-28.5 43,-28.5 42,-29 40.5,-29 39.5,-29 38.5,-28.5 37,-28 36.5,-27.5 36.5,-27 35.5,-25.5 35.5,-24 35.5,-23.5 35.5,-22.5 37,-22 35.5,-19 34.5,-16 34,-15.5 33,-14.5 32.5,-12.5 31.5,-11 30.5,-10 30,-9 29.5,-7.5 28,-5.5 27.5,-4.5 27,-3.5 25.5,-2 24,-1 22,0.5 21.5,1 21,1.5 20,1 20,0.5 19.5,-0.5 19.5,-1 18.5,-1.5 17,-1 17,-2.5 17,-3 17,-3.5 16.5,-3 16.5,-2.5 16,-2 15,-2 14.5,-2.5 15,-3 15,-3.5 16.5,-5.5 18,-8 19.5,-10.5 20,-12 20.5,-14.5 20,-15.5 19.5,-16.5 18,-18.5 16.5,-19.5 15,-20 14,-20 13,-21 12,-22.5 10.5,-23 8.5,-24 7.5,-25 7,-25.5 7,-26 7,-27 7,-27.5 7.5,-28 7.5,-28.5 9.5,-29.5 12,-30.5 12.5,-30.5 13,-31 14,-32 14.5,-32.5 14.5,-34.5 15,-37 15.5,-39.5 16.5,-41 16.5,-41.5 16,-43.5 16.5,-44 17,-44 17.5,-44.5 16.5,-46 15.5,-48 15.5,-48.5 15.5,-49.5 16,-50 15.5,-50 15,-50.5 14.5,-53 15,-53 15.5,-51.5 15.5,-52 16,-52.5 17,-53 17.5,-53 16,-54.5 15.5,-54.5 15,-54.5 14.5,-54 14,-54.5 13.5,-54.5 13,-55.5 12.5,-57 12.5,-57.5 10.5,-60 11,-60 12.5,-59 13,-59 13,-60 13,-60.5 12.5,-61 12,-61.5 12,-62 12.5,-62.5 12.5,-63 11.5,-64 11.5,-63.5 11.5,-63 9.5,-64.5 8.5,-66 8,-67 8,-66.5 8.5,-66 9,-64 10.5,-62.5 10.5,-62 10.5,-61.5 10,-61.5 9.5,-61.5 9,-63 8.5,-64 3.5,-71.5 4.5,-72.5 5.5,-73.5 5.5,-74 5,-74 4.5,-73.5 4,-73 3.5,-72 3,-72.5 2.5,-73 2.5,-73.5 2.5,-74 2,-74 1.5,-75 1,-75.5 1.5,-76.5 1.5,-78 1,-79 0.5,-80.5 -1.5,-82.5 -2.5,-84.5 -1,-85 0.5,-85 -0.5,-83.5 0,-83 0.5,-82 1.5,-80.5 1.5,-80 2,-79 2.5,-79Z");
 
-function drawIsland(ctx, t) {
-  const climb = ease(1.69, 2.37, t);
+function drawIsland(ctx, {radius, targetX, targetY}) {
   ctx.fillStyle = '#679d92';
   ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = wash(ctx, 382, 204, 260, '#acd1a9', '#6d9f9300');
   ctx.fillRect(0, 0, W, H);
   ctx.save();
-  ctx.translate(mix(345, 426, climb), mix(192, 208, climb));
-  ctx.rotate(-.21);
-  ctx.scale(mix(6, .65, climb), mix(6, .65, climb));
+  ctx.translate(targetX, targetY);
+  const longitudeScale = radius * radians / 9;
+  const latitudeScale = radius * radians / 12;
+  // Match the globe projection around New Zealand as the island dissolves into it.
+  ctx.transform(
+    islandCos * Math.cos(longitudeDelta) * longitudeScale,
+    -globeSin * islandCos * Math.sin(longitudeDelta) * longitudeScale,
+    islandSin * Math.sin(longitudeDelta) * latitudeScale,
+    (globeSin * islandSin * Math.cos(longitudeDelta) + globeCos * islandCos) * latitudeScale,
+    0, 0
+  );
   const relief = ctx.createLinearGradient(-40, 31, 41, -38);
   relief.addColorStop(0, '#486c4c');
   relief.addColorStop(.53, '#789454');
@@ -364,6 +393,7 @@ function drawIsland(ctx, t) {
 export function createKiwiIntro(canvas, land) {
   const ctx = canvas.getContext('2d');
   const clearing = makeClearing();
+  const canopy = makeCanopy();
   const globe = makeGlobe(land);
   const foreground = makeCanvas(W, H);
   const leaves = foreground.getContext('2d');
@@ -373,24 +403,33 @@ export function createKiwiIntro(canvas, land) {
   fern(leaves, 648, 334, 2.37, .39, '#224d3a', '#92aa61');
 
   return seconds => {
-    const t = clamp(seconds, 0, 3);
-    canvas.style.opacity = 1 - ease(2.72, 3, t);
+    const t = clamp(seconds, 0, kiwiIntroDuration);
+    const lift = ease(1.04, 2.13, t);
+    const puddleX = mix(414, 375, lift);
+    const puddleY = mix(245, 194, lift);
+    const recede = ease(1.9, 3.62, t);
+    const camera = {
+      radius: 2180 * Math.pow(earthRadius / 2180, recede),
+      targetX: mix(375, W / 2 + islandOnGlobe.x * earthRadius, recede),
+      targetY: mix(194, H / 2 + islandOnGlobe.y * earthRadius, recede)
+    };
+    canvas.style.opacity = 1 - ease(3.49, kiwiIntroDuration, t);
     ctx.clearRect(0, 0, W, H);
-    if (t < 1.16) {
+    if (t < 1.57) {
       ctx.save();
-      ctx.translate(414, 245);
-      const retreat = mix(1.08, 1, ease(.87, 1.12, t));
+      ctx.translate(puddleX, puddleY);
+      const retreat = mix(1.08, 1.44, ease(1.04, 1.57, t));
       ctx.scale(retreat, retreat);
       ctx.translate(-414, -245);
       ctx.drawImage(clearing, 0, 0);
-      kiwi(ctx, t);
+      kiwi(ctx, t / 1.15);
       ctx.drawImage(foreground, 0, 0);
-      splash(ctx, t);
       ctx.restore();
     }
-    if (t < 1.97) layer(ctx, ease(.93, 1.16, t), () => overhead(ctx, t));
-    if (t < 2.39) layer(ctx, ease(1.57, 1.97, t), () => drawIsland(ctx, t));
-    layer(ctx, ease(1.41, 1.67, t) * (1 - ease(1.88, 2.24, t)), () => clouds(ctx, t));
-    layer(ctx, ease(2.04, 2.39, t), () => drawGlobe(ctx, globe, t));
+    if (t < 2.43) layer(ctx, ease(1.06, 1.57, t), () => overhead(ctx, canopy, t, puddleX, puddleY));
+    splash(ctx, t, puddleX, puddleY, mix(1.05, .55, lift));
+    if (t < 3.08) layer(ctx, ease(1.83, 2.43, t), () => drawIsland(ctx, camera));
+    layer(ctx, ease(2.48, 3.08, t), () => drawGlobe(ctx, globe, t, camera));
+    layer(ctx, ease(1.66, 2.13, t) * (1 - ease(2.49, 3.14, t)), () => clouds(ctx, t));
   };
 }

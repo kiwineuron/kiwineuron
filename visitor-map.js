@@ -1,4 +1,4 @@
-import {createKiwiIntro} from './kiwi-intro.js';
+import {createKiwiIntro, kiwiIntroDuration} from './kiwi-intro.js';
 
 const endpoint = document.querySelector('meta[name="visitor-map-api"]')?.content
   || new URL('./api/visitors', location.href);
@@ -148,7 +148,7 @@ function playIntro() {
   drawIntro(0);
   function animate(now) {
     const seconds = (now - start) / 1000;
-    if (seconds >= 3) {
+    if (seconds >= kiwiIntroDuration) {
       finishIntro(document.activeElement === skip);
       return;
     }
