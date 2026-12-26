@@ -1,20 +1,16 @@
+import {drawGlobeScene, globeView, projectOnGlobe, radians} from './learner-globe.js?v=globe-1';
+
 const W = 720;
 const H = 340;
 const TAU = Math.PI * 2;
-const radians = Math.PI / 180;
-const globeCenter = {longitude: 155 * radians, latitude: -24 * radians};
 const islandCenter = {longitude: 173 * radians, latitude: -41.5 * radians};
-const longitudeDelta = islandCenter.longitude - globeCenter.longitude;
+const longitudeDelta = islandCenter.longitude - globeView.longitude;
 const islandSin = Math.sin(islandCenter.latitude);
 const islandCos = Math.cos(islandCenter.latitude);
-const globeSin = Math.sin(globeCenter.latitude);
-const globeCos = Math.cos(globeCenter.latitude);
-const islandOnGlobe = {
-  x: islandCos * Math.sin(longitudeDelta),
-  y: globeSin * islandCos * Math.cos(longitudeDelta) - globeCos * islandSin
-};
-const earthRadius = 126;
-export const kiwiIntroDuration = 4;
+const globeSin = Math.sin(globeView.latitude);
+const globeCos = Math.cos(globeView.latitude);
+const islandOnGlobe = projectOnGlobe(islandCenter.longitude, islandCenter.latitude, globeView);
+export const kiwiIntroDuration = 5.2;
 const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value));
 const mix = (a, b, t) => a + (b - a) * t;
 const ease = (start, end, time) => {
@@ -261,19 +257,17 @@ function makeCanopy() {
   return canopy;
 }
 
-function overhead(ctx, canopy, t, x, y) {
-  const climb = ease(1.13, 2.35, t);
-  const scale = 3.1 * Math.pow(.48 / 3.1, climb);
+function overhead(ctx, canopy, t, x, y, magnification, tilt) {
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate(mix(-.03, .12, climb));
-  ctx.scale(scale, scale * mix(.53, 1, climb));
+  ctx.rotate(.12 * ease(1.44, 2.68, t));
+  ctx.scale(magnification * 3.06, magnification * tilt * 2);
   ctx.drawImage(canopy, -canopy.width / 2, -canopy.height / 2);
   ctx.restore();
 }
 
 function clouds(ctx, t) {
-  const pass = ease(1.79, 3.18, t);
+  const pass = ease(1.92, 3.79, t);
   const rng = randomSequence(609);
   for (let i = 0; i < 23; i++) {
     const x = rng() * W;
@@ -285,71 +279,6 @@ function clouds(ctx, t) {
     const puff = wash(ctx, xpos, ypos, radius, '#f1f7dbca', '#e3f1dd00');
     ellipse(ctx, xpos, ypos, radius, radius * .71, puff);
   }
-}
-
-function makeGlobe(land) {
-  const map = makeCanvas(W, H);
-  const mapContext = map.getContext('2d', {willReadFrequently: true});
-  mapContext.fill(land, 'evenodd');
-  const landMask = mapContext.getImageData(0, 0, W, H).data;
-  const size = 320;
-  const globe = makeCanvas(size, size);
-  const ctx = globe.getContext('2d');
-  const pixels = ctx.createImageData(size, size);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const nx = (x + .5) / (size / 2) - 1;
-      const ny = 1 - (y + .5) / (size / 2);
-      const rho = Math.hypot(nx, ny);
-      if (rho >= 1) continue;
-      const z = Math.sqrt(1 - rho * rho);
-      const lat = Math.asin(ny * globeCos + z * globeSin);
-      const lon = globeCenter.longitude + Math.atan2(nx, z * globeCos - ny * globeSin);
-      const mx = Math.floor((lon / radians + 540) * 2) % W;
-      const my = Math.floor((85 - lat / radians) * 2);
-      const terrain = (landMask[(my * W + mx) * 4 + 3] || 0) / 255;
-      const shade = clamp(.42 + z * .49 - nx * .21 + ny * .19, .31, 1.14);
-      const rim = Math.pow(1 - z, 3) * .36;
-      const texture = Math.sin(x * 2.7 + y * 4.1) * 1.2 + Math.sin(
-        x * .11 - y * .13 + Math.sin(x * .03 + y * .08) * 2.5
-      ) * 1.6;
-      const i = (y * size + x) * 4;
-      pixels.data[i] = mix(42, 153, terrain) * shade + 71 * rim + texture;
-      pixels.data[i + 1] = mix(119, 167, terrain) * shade + 108 * rim + texture;
-      pixels.data[i + 2] = mix(126, 94, terrain) * shade + 117 * rim + texture;
-      pixels.data[i + 3] = Math.min(255, (1 - rho) * size * 115);
-    }
-  }
-  ctx.putImageData(pixels, 0, 0);
-  return globe;
-}
-
-function drawGlobe(ctx, globe, t, camera) {
-  const {radius, targetX, targetY} = camera;
-  const x = targetX - islandOnGlobe.x * radius;
-  const y = targetY - islandOnGlobe.y * radius;
-  const unfurl = ease(3.51, 4, t);
-  ctx.fillStyle = `rgb(${mix(16, 142, unfurl)} ${mix(41, 188, unfurl)} ${mix(51, 177, unfurl)})`;
-  ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = wash(ctx, x, y, radius + 105, '#61a8a487', '#17384200');
-  ctx.fillRect(0, 0, W, H);
-  const rng = randomSequence(490);
-  for (let i = 0; i < 76; i++) {
-    const sx = rng() * W;
-    const sy = rng() * H;
-    const star = .35 + rng() * .58;
-    ellipse(ctx, sx, sy, star, star, '#e6f3da77');
-  }
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(mix(1, 2.65, unfurl), mix(1, .88, unfurl));
-  ctx.drawImage(globe, -radius, -radius, radius * 2, radius * 2);
-  ctx.strokeStyle = '#b4e4d787';
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.arc(0, 0, radius, 0, TAU);
-  ctx.stroke();
-  ctx.restore();
 }
 
 // Natural Earth outlines for the North Island, South Island and nearby islands.
@@ -390,11 +319,31 @@ function drawIsland(ctx, {radius, targetX, targetY}) {
   ctx.restore();
 }
 
-export function createKiwiIntro(canvas, land) {
+function featherEdges(canvas) {
+  const ctx = canvas.getContext('2d');
+  ctx.save();
+  ctx.resetTransform();
+  ctx.globalCompositeOperation = 'destination-in';
+  for (const [x, y] of [[canvas.width, 0], [0, canvas.height]]) {
+    const mask = ctx.createLinearGradient(0, 0, x, y);
+    mask.addColorStop(0, '#0000');
+    mask.addColorStop(.26, '#000');
+    mask.addColorStop(.74, '#000');
+    mask.addColorStop(1, '#0000');
+    ctx.fillStyle = mask;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  ctx.restore();
+}
+
+export function createKiwiIntro(canvas, globe) {
   const ctx = canvas.getContext('2d');
   const clearing = makeClearing();
   const canopy = makeCanopy();
-  const globe = makeGlobe(land);
+  const glade = makeCanvas(W, H);
+  glade.getContext('2d').drawImage(clearing, 0, 0);
+  featherEdges(glade);
+  featherEdges(canopy);
   const foreground = makeCanvas(W, H);
   const leaves = foreground.getContext('2d');
   fern(leaves, 142, 294, 2.10, -.7, '#244c38', '#83a25c');
@@ -404,32 +353,43 @@ export function createKiwiIntro(canvas, land) {
 
   return seconds => {
     const t = clamp(seconds, 0, kiwiIntroDuration);
-    const lift = ease(1.04, 2.13, t);
-    const puddleX = mix(414, 375, lift);
-    const puddleY = mix(245, 194, lift);
-    const recede = ease(1.9, 3.62, t);
-    const camera = {
-      radius: 2180 * Math.pow(earthRadius / 2180, recede),
-      targetX: mix(375, W / 2 + islandOnGlobe.x * earthRadius, recede),
-      targetY: mix(194, H / 2 + islandOnGlobe.y * earthRadius, recede)
-    };
-    canvas.style.opacity = 1 - ease(3.49, kiwiIntroDuration, t);
-    ctx.clearRect(0, 0, W, H);
-    if (t < 1.57) {
-      ctx.save();
-      ctx.translate(puddleX, puddleY);
-      const retreat = mix(1.08, 1.44, ease(1.04, 1.57, t));
-      ctx.scale(retreat, retreat);
-      ctx.translate(-414, -245);
-      ctx.drawImage(clearing, 0, 0);
-      kiwi(ctx, t / 1.15);
-      ctx.drawImage(foreground, 0, 0);
-      ctx.restore();
+    const ascent = ease(1.04, 3.11, t);
+    const magnification = 1.08 * Math.pow(.024 / 1.08, ascent);
+    const tilt = mix(1, .75, ease(1.1, 2.48, t));
+    const puddleX = mix(414, 374, ascent);
+    const puddleY = mix(245, 208, ascent);
+    const recede = ease(2.12, 4.86, t);
+    const radius = 2300 * Math.pow(globeView.radius / 2300, recede);
+    const targetX = mix(374, W / 2 + islandOnGlobe.x * globeView.radius, recede);
+    const targetY = mix(208, H / 2 + islandOnGlobe.y * globeView.radius, recede);
+    ctx.fillStyle = '#304f40';
+    ctx.fillRect(0, 0, W, H);
+    if (t < 4.0) {
+      layer(ctx, ease(1.87, 2.92, t), () => drawIsland(ctx, {radius, targetX, targetY}));
+      layer(ctx, 1 - ease(2.22, 2.96, t), () => {
+        overhead(ctx, canopy, t, puddleX, puddleY, magnification, tilt);
+      });
+      layer(ctx, 1 - ease(1.04, 1.77, t), () => {
+        ctx.translate(414, 245);
+        ctx.scale(1.08, 1.08);
+        ctx.drawImage(clearing, -414, -245);
+      });
+      if (t < 2.92) {
+        ctx.save();
+        ctx.translate(puddleX, puddleY);
+        ctx.scale(magnification, magnification * tilt);
+        ctx.translate(-414, -245);
+        ctx.drawImage(glade, 0, 0);
+        kiwi(ctx, t / 1.15);
+        ctx.drawImage(foreground, 0, 0);
+        ctx.restore();
+      }
+      splash(ctx, t, puddleX, puddleY, magnification);
     }
-    if (t < 2.43) layer(ctx, ease(1.06, 1.57, t), () => overhead(ctx, canopy, t, puddleX, puddleY));
-    splash(ctx, t, puddleX, puddleY, mix(1.05, .55, lift));
-    if (t < 3.08) layer(ctx, ease(1.83, 2.43, t), () => drawIsland(ctx, camera));
-    layer(ctx, ease(2.48, 3.08, t), () => drawGlobe(ctx, globe, t, camera));
-    layer(ctx, ease(1.66, 2.13, t) * (1 - ease(2.49, 3.14, t)), () => clouds(ctx, t));
+    layer(ctx, ease(3.14, 4.0, t), () => {
+      drawGlobeScene(ctx, globe, targetX - islandOnGlobe.x * radius,
+        targetY - islandOnGlobe.y * radius, radius);
+    });
+    layer(ctx, ease(1.90, 2.44, t) * (1 - ease(3.06, 4.13, t)), () => clouds(ctx, t));
   };
 }

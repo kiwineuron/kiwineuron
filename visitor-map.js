@@ -1,31 +1,37 @@
-import {createKiwiIntro, kiwiIntroDuration} from './kiwi-intro.js?v=9fb3a03';
+import {createKiwiIntro, kiwiIntroDuration} from './kiwi-intro.js?v=globe-1';
+import {createGlobeRenderer, drawGlobeScene, globeView, projectOnGlobe, radians} from './learner-globe.js?v=globe-1';
 
 const endpoint = document.querySelector('meta[name="visitor-map-api"]')?.content
   || new URL('./api/visitors', location.href);
 const storageKey = 'kiwineuron-map-check-in';
 const format = new Intl.NumberFormat('en');
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const maxZoom = 1.65;
+const maxLatitude = 86 * radians;
+const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+const normalizeLongitude = longitude => ((longitude + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
 
 const trigger = document.createElement('button');
 trigger.className = 'visitor-map-trigger';
 trigger.type = 'button';
 trigger.setAttribute('aria-haspopup', 'dialog');
-trigger.innerHTML = '<span aria-hidden="true">◎</span> Learner map';
+trigger.innerHTML = '<span aria-hidden="true">◎</span> Other Kiwis live here';
 const panel = document.createElement('dialog');
 panel.className = 'visitor-map';
-panel.setAttribute('aria-labelledby', 'visitor-map-heading');
+panel.setAttribute('aria-labelledby', 'visitor-globe-heading');
 panel.innerHTML = `
   <div class="visitor-map-title">
-    <h2 id="visitor-map-heading">Learners around the world</h2>
-    <button type="button" class="visitor-map-tool" aria-label="Close learner map">×</button>
+    <h2 id="visitor-globe-heading">Other Kiwis live here</h2>
+    <button type="button" class="visitor-map-tool" aria-label="Close learner globe">×</button>
   </div>
-  <p class="visitor-map-summary" role="status">Loading check-ins…</p>
+  <p class="visitor-map-summary" role="status">Loading learner globe…</p>
   <div class="visitor-map-frame">
     <canvas class="visitor-map-canvas" width="720" height="340" tabindex="0"
-      aria-label="World map. Use arrow keys to pan, plus or minus to zoom, or use the country list."></canvas>
-    <div class="visitor-map-tools" role="group" aria-label="Map controls">
+      aria-label="Interactive globe. Drag or use arrow keys to spin. Use plus or minus to zoom. Select a country marker or use the country list for learner counts."></canvas>
+    <div class="visitor-map-tools" role="group" aria-label="Globe controls">
       <button type="button" class="visitor-map-tool" aria-label="Zoom out">−</button>
       <button type="button" class="visitor-map-tool" aria-label="Zoom in">+</button>
-      <button type="button" class="visitor-map-tool" aria-label="Reset map view">↺</button>
+      <button type="button" class="visitor-map-tool" aria-label="Reset globe view">↺</button>
     </div>
     <div class="visitor-map-intro" hidden>
       <canvas class="visitor-map-cinematic" width="720" height="340" aria-hidden="true"></canvas>
@@ -33,18 +39,21 @@ panel.innerHTML = `
     </div>
   </div>
   <p class="visitor-map-selection" role="status" hidden></p>
-  <a class="visitor-map-credits" href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Map data from Natural Earth</a>
+  <div class="visitor-map-caption">
+    <span>Drag to spin · Scroll or pinch to zoom</span>
+    <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a>
+  </div>
   <details class="visitor-map-countries" hidden>
-    <summary>Check-ins by country or territory</summary>
+    <summary>Learners by country or territory</summary>
     <ul></ul>
   </details>
   <form class="visitor-map-form" hidden>
-    <label for="visitor-country">Add an anonymous check-in</label>
+    <label for="visitor-country">Add your country to the globe</label>
     <div>
       <select id="visitor-country" required><option value="">Choose your country or territory</option></select>
       <button type="submit">Check in</button>
     </div>
-    <p id="visitor-map-help">Your country or territory will be included in the public count.</p>
+    <p>Your check-in adds one learner to the public country total.</p>
     <p role="status"></p>
   </form>
 `;
@@ -67,85 +76,118 @@ const intro = $('.visitor-map-intro');
 const skip = $('.visitor-map-skip');
 const controls = $('.visitor-map-tools');
 const places = new Map();
-let scale = 1;
-let offsetX = 0;
-let offsetY = 0;
-let mapPromise;
-let land;
+const view = {...globeView};
+const pointers = new Map();
+let globePromise;
+let renderGlobe;
 let counts = [];
-let drag;
+let markers = [];
 let introShown = false;
 let introFrame;
+let renderFrame;
+let travelFrame;
+let dragged = false;
+
+function learnerCount(count) {
+  return `${format.format(count)} ${count === 1 ? 'learner' : 'learners'}`;
+}
 
 function showCountry(country, count) {
   selection.hidden = false;
-  selection.textContent = `${places.get(country).name} · ${format.format(count)} ${count === 1 ? 'check-in' : 'check-ins'}`;
+  selection.textContent = `${places.get(country).name} · ${learnerCount(count)}`;
 }
 
 function draw() {
-  const w = canvas.width;
-  const h = canvas.height;
-  offsetX = Math.max(w * (1 - scale), Math.min(0, offsetX));
-  offsetY = Math.max(h * (1 - scale), Math.min(0, offsetY));
-  context.clearRect(0, 0, w, h);
-  if (land) {
-    context.save();
-    context.setTransform(scale, 0, 0, scale, offsetX, offsetY);
-    context.fillStyle = '#b3cbb0';
-    context.fill(land, 'evenodd');
-    context.strokeStyle = '#eff3e9';
-    context.lineWidth = .7 / scale;
-    context.stroke(land);
-    context.restore();
-  }
+  if (!renderGlobe) return;
+  const centerX = canvas.width / 2;
+  const centerY = canvas.height / 2;
+  drawGlobeScene(context, renderGlobe(view), centerX, centerY, view.radius);
+  markers = [];
   for (const {country, count} of counts) {
     const place = places.get(country);
+    const point = projectOnGlobe(place.longitude, place.latitude, view);
+    if (point.depth <= .08) continue;
+    const x = centerX + point.x * view.radius;
+    const y = centerY + point.y * view.radius;
+    const radius = Math.min(12, 4.5 + Math.log2(count + 1));
+    context.globalAlpha = clamp(point.depth * 4, 0, 1);
     context.beginPath();
-    context.arc(place.x * scale + offsetX, place.y * scale + offsetY,
-      Math.min(12, 4 + Math.log2(count + 1)), 0, 2 * Math.PI);
-    context.fillStyle = '#174c36';
-    context.strokeStyle = '#fff';
-    context.lineWidth = 1.5;
+    context.arc(x, y, radius + 4, 0, Math.PI * 2);
+    context.fillStyle = '#d7e9ab60';
+    context.fill();
+    context.beginPath();
+    context.arc(x, y, radius, 0, Math.PI * 2);
+    context.fillStyle = '#edf4be';
+    context.strokeStyle = '#234e40';
+    context.lineWidth = 1.4;
     context.fill();
     context.stroke();
+    markers.push({country, count, x, y, radius});
   }
-  zoomIn.disabled = scale >= 8;
-  zoomOut.disabled = scale <= 1;
+  context.globalAlpha = 1;
+  zoomIn.disabled = view.radius >= globeView.radius * maxZoom;
+  zoomOut.disabled = view.radius <= globeView.radius;
 }
 
-function zoom(factor, x = canvas.width / 2, y = canvas.height / 2) {
-  const next = Math.max(1, Math.min(8, scale * factor));
-  offsetX = x - (x - offsetX) * next / scale;
-  offsetY = y - (y - offsetY) * next / scale;
-  scale = next;
-  draw();
+function queueDraw() {
+  if (renderFrame) return;
+  renderFrame = requestAnimationFrame(() => {
+    renderFrame = undefined;
+    draw();
+  });
 }
 
-function finishIntro(focusMap = false) {
+function rotate(dx, dy) {
+  view.longitude = normalizeLongitude(view.longitude - dx);
+  view.latitude = clamp(view.latitude + dy, -maxLatitude, maxLatitude);
+  queueDraw();
+}
+
+function zoom(factor) {
+  view.radius = clamp(view.radius * factor, globeView.radius, globeView.radius * maxZoom);
+  queueDraw();
+}
+
+function moveTo(target) {
+  cancelAnimationFrame(travelFrame);
+  const start = performance.now();
+  const initial = {...view};
+  const delta = normalizeLongitude(target.longitude - initial.longitude);
+  function animate(now) {
+    const progress = motion.matches ? 1 : clamp((now - start) / 340, 0, 1);
+    const t = progress * progress * (3 - 2 * progress);
+    view.longitude = normalizeLongitude(initial.longitude + delta * t);
+    view.latitude = initial.latitude + (target.latitude - initial.latitude) * t;
+    view.radius = initial.radius + (target.radius - initial.radius) * t;
+    draw();
+    if (progress < 1) travelFrame = requestAnimationFrame(animate);
+  }
+  travelFrame = requestAnimationFrame(animate);
+}
+
+function finishIntro(focusGlobe = false) {
   if (intro.hidden) return;
   cancelAnimationFrame(introFrame);
   intro.hidden = true;
   controls.inert = false;
   canvas.inert = false;
-  zoom(1 / scale);
-  if (focusMap) canvas.focus();
+  if (focusGlobe) canvas.focus();
 }
 
 function playIntro() {
-  if (introShown || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (introShown || motion.matches) return;
   introShown = true;
+  let drawIntro;
+  try {
+    drawIntro = createKiwiIntro(introCanvas, renderGlobe(globeView));
+  } catch {
+    return;
+  }
+  drawIntro(0);
   intro.hidden = false;
   controls.inert = true;
   canvas.inert = true;
-  let drawIntro;
-  try {
-    drawIntro = createKiwiIntro(introCanvas, land);
-  } catch {
-    finishIntro();
-    return;
-  }
   const start = performance.now();
-  drawIntro(0);
   function animate(now) {
     const seconds = (now - start) / 1000;
     if (seconds >= kiwiIntroDuration) {
@@ -158,20 +200,45 @@ function playIntro() {
   introFrame = requestAnimationFrame(animate);
 }
 
-function renderCounts() {
+async function getGlobe() {
+  const response = await fetch(new URL('./world-map.json', import.meta.url));
+  if (!response.ok) throw new Error('Could not load the globe');
+  const map = await response.json();
+  renderGlobe = createGlobeRenderer(new Path2D(map.path));
+  for (const [code, name, x, y] of map.places) {
+    places.set(code, {name, longitude: (x / 2 - 180) * radians, latitude: (85 - y / 2) * radians});
+    countrySelect.add(new Option(name, code));
+  }
+}
+
+function showCheckIn() {
+  let checkedIn = false;
+  let progress = [];
+  try {
+    checkedIn = Boolean(localStorage.getItem(storageKey + '-complete'));
+    progress = JSON.parse(localStorage.getItem('kiwi-progress') || '[]');
+  } catch {}
+  const completedLesson = Array.isArray(progress)
+    && progress.some(index => Number.isInteger(index) && index >= 0 && index < lessons.length);
+  form.hidden = !completedLesson && !checkedIn;
+  countrySelect.disabled = checkedIn;
+  checkIn.disabled = checkedIn;
+  if (checkedIn) message.textContent = 'You’re on the globe.';
+  return completedLesson;
+}
+
+function renderCounts(completedLesson) {
   const list = $('ul');
   list.replaceChildren();
   for (const {country, count} of counts) {
-    const {name, x, y} = places.get(country);
+    const place = places.get(country);
     const item = document.createElement('li');
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = `${name} · ${format.format(count)}`;
+    button.textContent = `${place.name} · ${learnerCount(count)}`;
     button.addEventListener('click', () => {
-      scale = 4;
-      offsetX = canvas.width / 2 - x * scale;
-      offsetY = canvas.height / 2 - y * scale;
-      draw();
+      finishIntro();
+      moveTo({...place, radius: globeView.radius * 1.32});
       showCountry(country, count);
       canvas.focus();
     });
@@ -180,57 +247,49 @@ function renderCounts() {
   }
   countryList.hidden = counts.length === 0;
   const total = counts.reduce((sum, {count}) => sum + count, 0);
-  summary.textContent = counts.length === 0
-    ? 'No check-ins yet. Add yours to start the map.'
-    : `${format.format(total)} ${total === 1 ? 'check-in' : 'check-ins'} from ${counts.length} ${counts.length === 1 ? 'country or territory' : 'countries and territories'}`;
-  draw();
-}
-
-async function getMap() {
-  const response = await fetch(new URL('./world-map.json', import.meta.url));
-  if (!response.ok) throw new Error('Could not load the world map');
-  const map = await response.json();
-  land = new Path2D(map.path);
-  for (const [code, name, x, y] of map.places) {
-    places.set(code, {name, x, y});
-    countrySelect.add(new Option(name, code));
-  }
+  summary.textContent = counts.length
+    ? `${learnerCount(total)} from ${counts.length} ${counts.length === 1 ? 'country or territory' : 'countries and territories'}`
+    : completedLesson ? 'You can be the first to check in.' : 'Finish a lesson to check in from your country.';
+  queueDraw();
 }
 
 async function refresh() {
   const response = await fetch(endpoint, {cache: 'no-store'});
-  if (!response.ok) throw new Error('Could not load check-ins');
+  if (!response.ok) throw new Error('Could not load learner check-ins');
   const data = await response.json();
   counts = data.filter(row => places.has(row.country) && Number.isSafeInteger(row.count) && row.count > 0);
-  form.hidden = false;
-  try {
-    if (localStorage.getItem(storageKey + '-complete')) {
-      checkIn.disabled = true;
-      countrySelect.disabled = true;
-      message.textContent = 'You’ve checked in from this browser.';
-    }
-  } catch {}
-  renderCounts();
+  renderCounts(showCheckIn());
 }
 
 trigger.addEventListener('click', async () => {
   panel.showModal();
+  summary.textContent = 'Loading learner globe…';
   try {
-    summary.textContent = 'Loading check-ins…';
-    mapPromise ??= getMap().catch(error => { mapPromise = undefined; throw error; });
-    await mapPromise;
+    globePromise ??= getGlobe().catch(error => {globePromise = undefined; throw error;});
+    await globePromise;
     if (!panel.open) return;
     draw();
     playIntro();
+  } catch {
+    summary.textContent = 'The globe is unavailable right now.';
+    return;
+  }
+  try {
     await refresh();
   } catch {
-    summary.textContent = 'Check-ins are unavailable right now.';
+    form.hidden = true;
+    summary.textContent = 'Learner check-ins are unavailable right now.';
   }
 });
-$('[aria-label="Close learner map"]').addEventListener('click', () => panel.close());
+$('[aria-label="Close learner globe"]').addEventListener('click', () => panel.close());
 skip.addEventListener('click', () => finishIntro(true));
+motion.addEventListener('change', () => {
+  if (motion.matches) finishIntro(document.activeElement === skip);
+});
 panel.addEventListener('close', () => {
   finishIntro();
+  cancelAnimationFrame(travelFrame);
+  pointers.clear();
   trigger.focus();
 });
 
@@ -252,12 +311,11 @@ form.addEventListener('submit', async event => {
     if (!response.ok) throw new Error('Could not add check-in');
     localStorage.setItem(storageKey + '-complete', '1');
     countrySelect.disabled = true;
-    message.textContent = 'You’re on the map.';
+    message.textContent = 'You’re on the globe.';
     try {
       await refresh();
-      message.textContent = 'You’re on the map.';
     } catch {
-      summary.textContent = 'Your check-in is saved. Reopen the map to refresh the counts.';
+      summary.textContent = 'Your check-in is saved. Reopen the globe to refresh the counts.';
     }
   } catch {
     message.textContent = 'Couldn’t add your check-in. Please try again.';
@@ -265,61 +323,80 @@ form.addEventListener('submit', async event => {
   }
 });
 
-zoomOut.addEventListener('click', () => zoom(1 / 1.5));
-zoomIn.addEventListener('click', () => zoom(1.5));
-$('[aria-label="Reset map view"]').addEventListener('click', () => zoom(1 / scale));
+function manualZoom(factor) {
+  cancelAnimationFrame(travelFrame);
+  zoom(factor);
+}
+zoomOut.addEventListener('click', () => manualZoom(1 / 1.22));
+zoomIn.addEventListener('click', () => manualZoom(1.22));
+$('[aria-label="Reset globe view"]').addEventListener('click', () => {
+  selection.hidden = true;
+  moveTo(globeView);
+});
 canvas.addEventListener('wheel', event => {
   event.preventDefault();
-  const rect = canvas.getBoundingClientRect();
-  zoom(event.deltaY < 0 ? 1.2 : 1 / 1.2,
-    (event.clientX - rect.left) * canvas.width / rect.width,
-    (event.clientY - rect.top) * canvas.height / rect.height);
+  if (event.deltaY) manualZoom(event.deltaY < 0 ? 1.12 : 1 / 1.12);
 }, {passive: false});
 canvas.addEventListener('keydown', event => {
-  const pans = {ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40]};
-  if (pans[event.key]) {
-    offsetX += pans[event.key][0];
-    offsetY += pans[event.key][1];
-    draw();
+  const rotations = {ArrowLeft: [-.16, 0], ArrowRight: [.16, 0], ArrowUp: [0, -.14], ArrowDown: [0, .14]};
+  if (rotations[event.key]) {
+    cancelAnimationFrame(travelFrame);
+    rotate(...rotations[event.key]);
   } else if (event.key === '+' || event.key === '=') {
-    zoom(1.5);
+    manualZoom(1.22);
   } else if (event.key === '-') {
-    zoom(1 / 1.5);
+    manualZoom(1 / 1.22);
   } else {
     return;
   }
   event.preventDefault();
 });
+
+function pointerPosition(event) {
+  const rect = canvas.getBoundingClientRect();
+  return {x: (event.clientX - rect.left) * canvas.width / rect.width,
+    y: (event.clientY - rect.top) * canvas.height / rect.height};
+}
+
 canvas.addEventListener('pointerdown', event => {
-  if (!event.isPrimary || event.button !== 0) return;
-  drag = {x: event.clientX, y: event.clientY, distance: 0};
+  if (event.button !== 0 || pointers.size >= 2) return;
+  if (!pointers.size) dragged = false;
+  cancelAnimationFrame(travelFrame);
+  const {x, y} = pointerPosition(event);
+  pointers.set(event.pointerId, {x, y, distance: 0});
   canvas.setPointerCapture(event.pointerId);
 });
 canvas.addEventListener('pointermove', event => {
-  if (!drag || !event.isPrimary) return;
-  const dx = event.clientX - drag.x;
-  const dy = event.clientY - drag.y;
-  offsetX += dx * canvas.width / canvas.clientWidth;
-  offsetY += dy * canvas.height / canvas.clientHeight;
-  drag = {x: event.clientX, y: event.clientY, distance: drag.distance + Math.hypot(dx, dy)};
-  draw();
+  const previous = pointers.get(event.pointerId);
+  if (!previous) return;
+  const {x, y} = pointerPosition(event);
+  const dx = x - previous.x;
+  const dy = y - previous.y;
+  const distance = previous.distance + Math.hypot(dx, dy);
+  pointers.set(event.pointerId, {x, y, distance});
+  if (pointers.size === 2) {
+    const [other] = [...pointers.values()].filter(point => point !== pointers.get(event.pointerId));
+    const before = Math.hypot(previous.x - other.x, previous.y - other.y);
+    if (before > 0) zoom(Math.hypot(x - other.x, y - other.y) / before);
+    dragged = true;
+  } else if (distance > 4) {
+    dragged = true;
+    rotate(dx / view.radius, dy / view.radius);
+  }
 });
 canvas.addEventListener('pointerup', event => {
-  if (!drag || drag.distance > 5 || !event.isPrimary) return;
-  const bounds = canvas.getBoundingClientRect();
-  const x = (event.clientX - bounds.left) * canvas.width / bounds.width;
-  const y = (event.clientY - bounds.top) * canvas.height / bounds.height;
+  if (!pointers.has(event.pointerId) || dragged || pointers.size !== 1) return;
+  const {x, y} = pointerPosition(event);
   let nearest;
-  let distance = 16;
-  for (const row of counts) {
-    const point = places.get(row.country);
-    const gap = Math.hypot(point.x * scale + offsetX - x, point.y * scale + offsetY - y);
-    if (gap < distance) {
-      nearest = row;
+  let distance = Infinity;
+  for (const marker of markers) {
+    const gap = Math.hypot(marker.x - x, marker.y - y);
+    if (gap < marker.radius + 7 && gap < distance) {
+      nearest = marker;
       distance = gap;
     }
   }
   if (nearest) showCountry(nearest.country, nearest.count);
   else selection.hidden = true;
 });
-canvas.addEventListener('lostpointercapture', () => { drag = undefined; });
+canvas.addEventListener('lostpointercapture', event => pointers.delete(event.pointerId));
