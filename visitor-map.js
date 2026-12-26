@@ -262,6 +262,8 @@ async function refresh() {
 }
 
 trigger.addEventListener('click', async () => {
+  selection.hidden = true;
+  selection.textContent = '';
   panel.showModal();
   summary.textContent = 'Loading learner globe…';
   try {
