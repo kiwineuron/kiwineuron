@@ -1,0 +1,105 @@
+.basics-practice h1 {
+  margin-block: .5rem .75rem;
+  font-size: clamp(2.2rem, 6vw, 3.25rem);
+}
+.basics-practice .eyebrow {
+  margin: 1rem 0 0;
+}
+.basics-progress {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+  margin-block: 1.4rem .75rem;
+  color: #31583e;
+}
+.basics-progress progress {
+  flex: 1;
+  min-width: 6rem;
+  max-width: 18rem;
+  height: .625rem;
+  border: 0;
+  border-radius: 1rem;
+  overflow: hidden;
+  color: #46703a;
+  accent-color: #46703a;
+  background: #e8eddf;
+}
+.basics-progress progress::-webkit-progress-bar { background: #e8eddf; }
+.basics-progress progress::-webkit-progress-value { background: #46703a; }
+.basics-progress progress::-moz-progress-bar { background: #46703a; }
+.basics-practice .card h2 { margin: 0; }
+.basics-activity p { margin-block: .7rem; }
+.basics-example {
+  margin-block: .7rem 1.1rem;
+  padding: .55rem .8rem;
+  border-radius: .65rem;
+  background: #eef1e7;
+}
+.basics-example summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 650;
+}
+.basics-activity label {
+  display: block;
+  margin-bottom: .4rem;
+  font-weight: 700;
+}
+.basics-activity textarea {
+  display: block;
+  width: 100%;
+  min-height: 7rem;
+  resize: vertical;
+  padding: .75rem;
+  border: 1px solid #99ad9c;
+  border-radius: .65rem;
+  background: #fcfdf9;
+  color: #172c25;
+  font: inherit;
+}
+.basics-activity textarea:focus-visible,
+.basics-example summary:focus-visible {
+  outline: 3px solid #83ad51;
+  outline-offset: 3px;
+}
+.basics-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem;
+  margin-top: .85rem;
+}
+.basics-actions button, .basics-primary {
+  padding: .55rem .8rem;
+  border: 1px solid transparent;
+  border-radius: .65rem;
+}
+.basics-actions .basics-secondary {
+  border-color: #c7d6c8;
+  background: #edf2e9;
+  color: #174c36;
+}
+.basics-actions .basics-secondary:hover { background: #dce8d9; }
+.basics-actions button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+.basics-primary {
+  background: #174c36;
+  color: white;
+  font-weight: 650;
+  text-decoration: none;
+}
+.basics-chat { color: #174c36; }
+.basics-status:empty { display: none; }
+.basics-navigation {
+  justify-content: flex-end;
+  padding-top: .9rem;
+  border-top: 1px solid #e1e4d9;
+}
+.basics-navigation [data-back] { margin-right: auto; }
+@media (max-width: 420px) {
+  .basics-activity { padding: 1rem; }
+  .basics-navigation button { width: 100%; }
+}
