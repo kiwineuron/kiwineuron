@@ -1,4 +1,4 @@
-import {createKiwiIntro, kiwiIntroDuration} from './kiwi-intro.js';
+import {createKiwiIntro, kiwiIntroDuration} from './kiwi-intro.js?v=9fb3a03';
 
 const endpoint = document.querySelector('meta[name="visitor-map-api"]')?.content
   || new URL('./api/visitors', location.href);
