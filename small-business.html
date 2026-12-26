@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free AI Starter Kit for NZ Small Businesses | KiwiNeuron</title>
+<meta name="description" content="Try three practical AI prompts for customer replies, quote follow-ups and meeting notes. Includes six free beginner AI lessons.">
+<link rel="canonical" href="https://kiwineuron.github.io/kiwineuron/small-business.html">
+<meta property="og:title" content="Free AI starter kit for NZ small businesses">
+<meta property="og:description" content="Three ready-to-use prompts for customer replies, quote follow-ups and meeting notes.">
+<meta property="og:url" content="https://kiwineuron.github.io/kiwineuron/small-business.html">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f8f6ef; color: #172c25; font: 16px/1.6 system-ui, sans-serif; }
+  header, main, footer { width: min(100% - 2rem, 62rem); margin-inline: auto; }
+  header { padding-block: 1.25rem; }
+  a { color: inherit; }
+  .brand { font-size: 1.45rem; font-weight: 800; text-decoration: none; letter-spacing: -.045em; }
+  .hero { padding: clamp(1.3rem, 6vw, 3.75rem); border-radius: 1.7rem; background: #e4ecd6; }
+  h1, h2 { margin: 0; line-height: 1.1; text-wrap: balance; }
+  h1 { font-size: clamp(2.2rem, 7vw, 4.25rem); letter-spacing: -.045em; max-width: 18ch; }
+  h2 { font-size: clamp(1.35rem, 3vw, 1.7rem); letter-spacing: -.02em; }
+  p { max-width: 65ch; }
+  .action, button { display: inline-block; background: #174c36; color: white; border: 0; border-radius: .7rem; padding: .72rem 1rem; font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
+  .action:hover, button:hover { background: #28674c; }
+  :focus-visible { outline: 3px solid #667e3c; outline-offset: 4px; }
+  .prompts { display: grid; gap: 1rem; padding-block: 1.25rem; }
+  .card { background: #fff; border: 1px solid #ddd; border-radius: 1rem; padding: clamp(1rem, 4vw, 1.6rem); }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: .8rem 0 1rem; background: #eef1e7; border-radius: .65rem; padding: .9rem 1rem; font: inherit; }
+  button { min-width: 7.5rem; }
+  .status { margin-inline-start: .5rem; color: #385b4b; }
+  footer { padding-block: 1rem 2rem; color: #52645b; font-size: .875rem; }
+</style>
+</head>
+<body>
+<header><a class="brand" href="./">KiwiNeuron</a></header>
+<main>
+  <section class="hero">
+    <h1>Free AI starter kit for NZ small businesses</h1>
+    <p>Try three prompts for jobs you probably do every week. Then build your skills with six free, self-paced lessons.</p>
+    <a class="action" href="#prompts">Try the prompts</a>
+  </section>
+
+  <section class="prompts" id="prompts" aria-label="Small business prompts">
+    <p>Start with fictional details or remove anything that identifies customers or staff. Check every draft for accuracy before using it.</p>
+    <article class="card">
+      <h2>Reply to a customer enquiry</h2>
+      <pre id="reply-prompt">Draft a warm, concise reply to a customer asking about [service]. The confirmed details are [availability, price or next step]. Use New Zealand English. Use only the details provided and flag anything I need to confirm before sending.</pre>
+      <button type="button" data-prompt="reply-prompt" aria-label="Copy customer reply prompt">Copy prompt</button><span class="status" role="status"></span>
+    </article>
+    <article class="card">
+      <h2>Follow up on a quote</h2>
+      <pre id="quote-prompt">Write a friendly, low-pressure follow-up to a customer we sent a quote to [time ago]. The next step is [one action the customer can take]. Keep the email under 90 words. Keep prices, dates and terms exactly as supplied.</pre>
+      <button type="button" data-prompt="quote-prompt" aria-label="Copy quote follow-up prompt">Copy prompt</button><span class="status" role="status"></span>
+    </article>
+    <article class="card">
+      <h2>Turn meeting notes into action items</h2>
+      <pre id="notes-prompt">Turn these anonymised notes into a table with Action, Owner and Due date columns. Use “To confirm” when the notes do not specify an owner or date. Finish with any decisions that still need to be made.
+
+Notes: [paste anonymised notes here]</pre>
+      <button type="button" data-prompt="notes-prompt" aria-label="Copy meeting notes prompt">Copy prompt</button><span class="status" role="status"></span>
+    </article>
+  </section>
+  <p><a class="action" href="./#learn">Start the free lessons</a></p>
+</main>
+<footer>KiwiNeuron · Independent AI education.</footer>
+<script>
+for (const button of document.querySelectorAll('[data-prompt]')) {
+  button.addEventListener('click', async () => {
+    const prompt = document.getElementById(button.dataset.prompt);
+    const status = button.nextElementSibling;
+    try {
+      await navigator.clipboard.writeText(prompt.textContent.trim());
+      status.textContent = 'Copied.';
+    } catch {
+      status.textContent = 'Select the prompt text above to copy it.';
+    }
+  });
+}
+</script>
+</body>
+</html>
