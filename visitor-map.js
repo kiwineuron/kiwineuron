@@ -1,5 +1,5 @@
 import {createKiwiIntro, kiwiIntroDuration} from './kiwi-intro.js?v=globe-1';
-import {createGlobeRenderer, drawGlobeScene, globeView, projectOnGlobe, radians} from './learner-globe.js?v=globe-1';
+import {createGlobeRenderer, drawGlobeScene, globeView, projectOnGlobe, radians} from './learner-globe.js?v=day-night-1';
 
 const endpoint = document.querySelector('meta[name="visitor-map-api"]')?.content
   || new URL('./api/visitors', location.href);
@@ -27,7 +27,7 @@ panel.innerHTML = `
   <p class="visitor-map-summary" role="status">Loading learner globe…</p>
   <div class="visitor-map-frame">
     <canvas class="visitor-map-canvas" width="720" height="340" tabindex="0"
-      aria-label="Interactive globe. Drag or use arrow keys to spin. Use plus or minus to zoom. Select a country marker or use the country list for learner counts."></canvas>
+      aria-label="Interactive globe showing current daylight and nighttime city lights. Drag or use arrow keys to spin. Use plus or minus to zoom. Select a country marker or use the country list for learner counts."></canvas>
     <div class="visitor-map-tools" role="group" aria-label="Globe controls">
       <button type="button" class="visitor-map-tool" aria-label="Zoom out">−</button>
       <button type="button" class="visitor-map-tool" aria-label="Zoom in">+</button>
@@ -41,7 +41,7 @@ panel.innerHTML = `
   <p class="visitor-map-selection" role="status" hidden></p>
   <div class="visitor-map-caption">
     <span>Drag to spin · Scroll or pinch to zoom</span>
-    <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a>
+    <span>Live day and night · <a href="https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/" target="_blank" rel="noopener noreferrer">City lights: NASA Black Marble</a> · <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a></span>
   </div>
   <details class="visitor-map-countries" hidden>
     <summary>Learners by country or territory</summary>
@@ -86,6 +86,7 @@ let introShown = false;
 let introFrame;
 let renderFrame;
 let travelFrame;
+let daylightTimer;
 let dragged = false;
 
 function learnerCount(count) {
@@ -201,10 +202,13 @@ function playIntro() {
 }
 
 async function getGlobe() {
+  const cityLights = new Image();
+  cityLights.src = new URL('./city-lights.jpg', import.meta.url).href;
+  const lightsReady = cityLights.decode().then(() => cityLights, () => null);
   const response = await fetch(new URL('./world-map.json', import.meta.url));
   if (!response.ok) throw new Error('Could not load the globe');
   const map = await response.json();
-  renderGlobe = createGlobeRenderer(new Path2D(map.path));
+  renderGlobe = createGlobeRenderer(new Path2D(map.path), await lightsReady);
   for (const [code, name, x, y] of map.places) {
     places.set(code, {name, longitude: (x / 2 - 180) * radians, latitude: (85 - y / 2) * radians});
     countrySelect.add(new Option(name, code));
@@ -272,6 +276,8 @@ trigger.addEventListener('click', async () => {
     if (!panel.open) return;
     draw();
     playIntro();
+    clearInterval(daylightTimer);
+    daylightTimer = setInterval(queueDraw, 60_000);
   } catch {
     summary.textContent = 'The globe is unavailable right now.';
     return;
@@ -289,10 +295,14 @@ motion.addEventListener('change', () => {
   if (motion.matches) finishIntro(document.activeElement === skip);
 });
 panel.addEventListener('close', () => {
+  clearInterval(daylightTimer);
   finishIntro();
   cancelAnimationFrame(travelFrame);
   pointers.clear();
   trigger.focus();
+});
+document.addEventListener('visibilitychange', () => {
+  if (panel.open && !document.hidden) queueDraw();
 });
 
 form.addEventListener('submit', async event => {
