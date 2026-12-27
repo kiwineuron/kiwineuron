@@ -49,7 +49,7 @@
   position: absolute;
   bottom: 0;
   left: 0;
-  width: min(100%, var(--kiwi-width));
+  width: min(52%, var(--kiwi-width));
   animation: kiwi-progress-stroll var(--stroll-time) linear var(--stroll-offset, 0s) infinite;
 }
 .kiwi-progress__walker svg {
@@ -75,18 +75,18 @@
   cursor: crosshair;
 }
 .kiwi-progress__feed:focus-visible { outline-offset: -4px; }
-.kiwi-progress__berry {
+.kiwi-progress__apple {
   position: absolute;
-  left: 0;
-  bottom: -.3rem;
-  width: min(.65rem, 100%);
+  left: clamp(.37rem, var(--drop), 100% - .37rem);
+  bottom: -.24rem;
+  width: min(.74rem, 100%);
   aspect-ratio: 1;
-  border-radius: .2rem .4rem .35rem .35rem;
+  border-radius: 45% 45% 48% 48%;
   transform: translateX(-50%) rotate(-12deg);
   background: radial-gradient(circle at 32% 24%, #ffcc9d, #e94f39 43%, #942e38 82%);
   box-shadow: 0 1px 2px #2d3e2b99;
 }
-.kiwi-progress__berry::before {
+.kiwi-progress__apple::before {
   content: "";
   position: absolute;
   left: 46%;
@@ -96,11 +96,21 @@
   border-radius: 100% 0;
   background: #325f39;
 }
+.kiwi-progress__apple::after {
+  content: "";
+  position: absolute;
+  left: 51%;
+  top: -20%;
+  width: 12%;
+  height: 31%;
+  transform: rotate(13deg);
+  background: #663e25;
+}
 .kiwi-progress__walker.is-feeding,
 .kiwi-progress__walker.is-feeding svg { animation: none; }
 .kiwi-progress__walker.is-feeding svg { transform: scaleX(var(--kiwi-facing, 1)); }
 .kiwi-progress__walker.is-feeding svg > g { animation-duration: .17s; }
-.kiwi-progress__walker.is-eating svg > g { animation: none; }
+.kiwi-progress__walker.is-paused svg > g { animation: none; }
 .kiwi-progress__sr-only {
   position: absolute;
   width: 1px;
@@ -132,7 +142,7 @@
 <header><a class="brand" href="#home" style="text-decoration:none">KiwiNeuron</a><nav><a href="#home">Home</a><a href="#learn">Chapters</a><span class="pill" id="xp">0 XP</span></nav></header><main id="app"></main><footer>KiwiNeuron · Independent AI education. Not affiliated with OpenAI. Progress is stored on this device.</footer>
 <script src="./chatgpt-basics.js?v=2"></script>
 <script src="./course-chapters.js?v=2"></script>
-<script src="./kiwi-feed.js?v=1"></script>
+<script src="./kiwi-feed.js?v=2"></script>
 <script>
 const lessons=[['ChatGPT basics','Practise ChatGPT tools and shortcuts in 20 activities on KiwiNeuron.'],['Writing better prompts','Get useful answers with clear instructions.','Give a goal, context, constraints and desired format. Refine the answer with follow-up instructions.','Plan a three-day trip to Wellington for a student on a NZ$300 budget. Use a daily table.','What improves a prompt?',['A clear goal and constraints','Making it vague','Never asking follow-up questions'],0],['Everyday productivity','Use AI to organize your day.','Ask for a realistic plan, provide your priorities and review the result yourself. Avoid sharing confidential information.','Create a weekly study schedule with two hours available each weekday.','What should you provide?',['Your passwords','Your available time and priorities','Private records of strangers'],1],['Creating images','Turn a visual idea into a useful brief.','Where image creation is available, describe the subject, composition, style and intended use. Check the output for errors.','Create a minimal illustration of a kiwi bird reading a book, with a cream background.','What helps specify an image?',['Composition and style','Only the word image','A bank password'],0],['Research and verification','Check claims before relying on them.','Ask for sources when browsing is available. Open the original sources and check dates and claims.','Compare two approaches to saving household energy and identify reliable sources.','What should you do with citations?',['Assume they are correct','Ignore them','Open and verify them'],2],['Working with documents','Summarize and improve written material.','Where uploads are supported, provide a document you have permission to share and specify the output you want.','Summarize this document into five key points and flag uncertainties.','What should you upload?',['Anything confidential','Only material you have permission to share','Other people’s passwords'],1]];
 let done=[];try{done=JSON.parse(localStorage.getItem('kiwi-progress')||'[]');if(!Array.isArray(done))done=[]}catch{};const app=document.querySelector('#app');const kiwi=`<svg viewBox="0 0 260 210" role="img" aria-label="Friendly illustrated kiwi bird"><ellipse cx="130" cy="191" rx="80" ry="9" fill="#c5d2b4"/><path d="M105 161l-9 26m44-26 8 26" stroke="#a97b48" stroke-width="9" stroke-linecap="round"/><path d="M82 187h29m24 0h29" stroke="#a97b48" stroke-width="7" stroke-linecap="round"/><ellipse cx="121" cy="119" rx="68" ry="57" fill="#8e6a49"/><ellipse cx="153" cy="76" rx="43" ry="42" fill="#a68059"/><path d="M185 83Q224 90 247 113Q210 103 181 97" fill="#d3a363"/><circle cx="171" cy="72" r="6" fill="#172c25"/><circle cx="173" cy="70" r="2" fill="white"/><path d="M119 75Q112 23 153 25Q191 25 195 62" fill="none" stroke="#28563d" stroke-width="10"/><rect x="111" y="57" width="19" height="37" rx="9" fill="#42734b"/><path d="M82 123q22 25 49 4" fill="none" stroke="#765437" stroke-width="4" stroke-linecap="round"/></svg>`;
@@ -144,13 +154,12 @@ function renderKiwiProgress(done, total) {
     ${done > 0 ? `<div class="kiwi-progress__grown" style="--growth:${growth}%;--stroll-time:${4 + done * 2.25}s">
       <div class="kiwi-progress__grass" aria-hidden="true"></div>
       <div class="kiwi-progress__path" aria-hidden="true">
-        <span class="kiwi-progress__berry" hidden></span>
         <div class="kiwi-progress__walker">${bird}</div>
       </div>
-      <button class="kiwi-progress__feed" type="button" aria-label="Drop a berry for the kiwi"></button>
+      <button class="kiwi-progress__feed" type="button" aria-label="Drop an apple for the kiwi"></button>
     </div>` : ''}
   </div>
-  ${done > 0 ? '<p class="course-progress-note">Tap or click the grass to drop a berry for your kiwi.</p><span class="kiwi-progress__sr-only" role="status" data-kiwi-feed-status></span>' : ''}
+  ${done > 0 ? '<p class="course-progress-note">Tap or click the grass to drop an apple for your kiwi.</p><span class="kiwi-progress__sr-only" role="status" data-kiwi-feed-status></span>' : ''}
   <p class="course-progress-note">Finish a chapter’s available practice to grow the grass. Chapters with outlines only will count once their lessons are available.</p>`;
 }
 function completeLesson(n){if(!done.includes(n)){done.push(n);try{localStorage.setItem('kiwi-progress',JSON.stringify(done))}catch{}}document.querySelector('#xp').textContent=done.length*100+' XP';}
