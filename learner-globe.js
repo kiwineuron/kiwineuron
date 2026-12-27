@@ -4,6 +4,10 @@ const TAU = 2 * Math.PI;
 const minute = 60_000;
 const day = 1440 * minute;
 const clampUnit = value => Math.max(0, Math.min(1, value));
+const orbits = [
+  {node: 0.3, inclination: 0.94, height: 1.14, period: 25, phase: 2.4},
+  {node: 2.2, inclination: 1.18, height: 1.23, period: 36, phase: 5.4}
+];
 
 // NOAA's fractional-year equations give the solar declination and equation of time.
 // https://gml.noaa.gov/grad/solcalc/solareqns.PDF
@@ -29,6 +33,15 @@ export function subsolarPoint(timestamp) {
 function smoothstep(low, high, value) {
   const t = clampUnit((value - low) / (high - low));
   return t * t * (3 - 2 * t);
+}
+
+export function satelliteOpacity(radius) {
+  return 1 - smoothstep(1.02, 1.21, radius / globeView.radius);
+}
+
+function projectSun(timestamp, view) {
+  const sun = subsolarPoint(Math.floor(timestamp / minute) * minute);
+  return projectOnGlobe(sun.longitude, sun.latitude, view);
 }
 
 export function projectOnGlobe(longitude, latitude, view) {
@@ -94,8 +107,7 @@ export function createGlobeRenderer(land, cityLights) {
     previousLongitude = longitude;
     previousLatitude = latitude;
     previousMinute = currentMinute;
-    const sun = subsolarPoint(currentMinute * minute);
-    const sunInView = projectOnGlobe(sun.longitude, sun.latitude, {longitude, latitude});
+    const sunInView = projectSun(timestamp, {longitude, latitude});
     const sinCenter = Math.sin(latitude);
     const cosCenter = Math.cos(latitude);
     for (let y = 0; y < size; y++) {
@@ -130,24 +142,129 @@ export function createGlobeRenderer(land, cityLights) {
   };
 }
 
-export function drawGlobeScene(context, texture, x, y, radius) {
+function drawBackdrop(context, x, y, radius) {
   const {width, height} = context.canvas;
-  context.fillStyle = '#102933';
+  context.fillStyle = '#0a1723';
   context.fillRect(0, 0, width, height);
   const halo = context.createRadialGradient(x, y, radius * .62, x, y, radius + 85);
-  halo.addColorStop(0, '#77bbad67');
-  halo.addColorStop(1, '#17384200');
+  halo.addColorStop(0, '#67988f55');
+  halo.addColorStop(1, '#182d3e00');
   context.fillStyle = halo;
   context.fillRect(0, 0, width, height);
-  context.fillStyle = '#b4cfbd66';
-  for (let i = 1; i <= 62; i += 1) {
-    const size = .55 + (i % 9) / 13;
-    context.fillRect(i * 137.51 % width, i * 91.79 % height, size, size);
+  context.save();
+  context.fillStyle = '#d1e4fc';
+  for (let i = 1; i <= 117; i++) {
+    const size = i % 19 === 0 ? 1.9 : .65 + (i % 7) * .12;
+    const starX = (i * 137.51 + Math.sin(i * 2.31) * 33 + width) % width;
+    const starY = (i * 91.79 + Math.sin(i * 5.3) * 41 + height) % height;
+    context.globalAlpha = size > 1.8 ? .76 : .25 + (i % 6) * .048;
+    context.fillRect(starX, starY, size, size);
   }
+  context.restore();
+}
+
+function drawSun(context, x, y, sunlight) {
+  const length = Math.hypot(sunlight.x, sunlight.y);
+  if (length < .08) return;
+  const dx = sunlight.x / length;
+  const dy = sunlight.y / length;
+  const edge = Math.min((x - 54) / Math.abs(dx), (y - 33) / Math.abs(dy));
+  const sunX = x + dx * edge;
+  const sunY = y + dy * edge;
+  const glow = context.createRadialGradient(sunX, sunY, 2, sunX, sunY, 63);
+  glow.addColorStop(0, '#ffe69fff');
+  glow.addColorStop(.13, '#ffc56cb3');
+  glow.addColorStop(.37, '#eaa46d43');
+  glow.addColorStop(1, '#df936200');
+  context.save();
+  context.globalAlpha = smoothstep(.08, .34, length);
+  context.fillStyle = glow;
+  context.fillRect(sunX - 63, sunY - 63, 126, 126);
+  context.fillStyle = '#fff0c6';
+  context.beginPath();
+  context.arc(sunX, sunY, 10.5, 0, TAU);
+  context.fill();
+  context.restore();
+}
+
+function orbitPoint(orbit, angle) {
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  return {
+    x: orbit.u.x * cos + orbit.v.x * sin,
+    y: orbit.u.y * cos + orbit.v.y * sin,
+    depth: orbit.u.depth * cos + orbit.v.depth * sin
+  };
+}
+
+function drawSatellite(context, x, y, bearing) {
+  context.save();
+  context.translate(x, y);
+  context.rotate(bearing);
+  context.strokeStyle = '#ccd8e5';
+  context.lineWidth = .65;
+  context.fillStyle = '#7295b8';
+  for (const wing of [-10.5, 3.5]) {
+    context.fillRect(wing, -2.1, 7, 4.2);
+    context.strokeRect(wing, -2.1, 7, 4.2);
+  }
+  context.fillStyle = '#e6e7dd';
+  context.fillRect(-3.4, -3, 6.8, 6);
+  context.fillStyle = '#adbed0';
+  context.fillRect(-2.6, -.7, 5.2, 2.4);
+  context.restore();
+}
+
+function drawOrbits(context, x, y, orbitViews, opacity, front) {
+  context.save();
+  context.lineWidth = front ? 1 : .8;
+  context.setLineDash([3, 4]);
+  context.strokeStyle = '#a6bddd';
+  for (const orbit of orbitViews) {
+    let from = orbitPoint(orbit, 0);
+    let tracing = false;
+    context.globalAlpha = opacity * (front ? .29 : .23);
+    context.beginPath();
+    for (let step = 1; step <= 72; step++) {
+      const to = orbitPoint(orbit, TAU * step / 72);
+      if ((from.depth + to.depth >= 0) === front) {
+        if (!tracing) context.moveTo(x + from.x * orbit.radius, y + from.y * orbit.radius);
+        context.lineTo(x + to.x * orbit.radius, y + to.y * orbit.radius);
+        tracing = true;
+      } else {
+        tracing = false;
+      }
+      from = to;
+    }
+    context.stroke();
+  }
+  context.setLineDash([]);
+  for (const orbit of orbitViews) {
+    const point = orbitPoint(orbit, orbit.angle);
+    if ((point.depth >= 0) !== front) continue;
+    const tangent = orbitPoint(orbit, orbit.angle + Math.PI / 2);
+    context.globalAlpha = opacity * .88;
+    drawSatellite(context, x + point.x * orbit.radius, y + point.y * orbit.radius, Math.atan2(tangent.y, tangent.x));
+  }
+  context.restore();
+}
+
+export function drawGlobeScene(context, texture, x, y, radius, scene) {
+  drawBackdrop(context, x, y, radius);
+  if (scene) drawSun(context, x, y, projectSun(scene.timestamp, scene.view));
+  const opacity = scene ? satelliteOpacity(radius) : 0;
+  const orbitViews = opacity ? orbits.map(orbit => ({
+    u: projectOnGlobe(orbit.node, 0, scene.view),
+    v: projectOnGlobe(orbit.node + Math.PI / 2, orbit.inclination, scene.view),
+    radius: radius * orbit.height,
+    angle: orbit.phase + scene.orbitalSeconds / orbit.period * TAU
+  })) : [];
+  if (opacity) drawOrbits(context, x, y, orbitViews, opacity, false);
   context.drawImage(texture, x - radius, y - radius, radius * 2, radius * 2);
   context.strokeStyle = '#a2dac9a0';
   context.lineWidth = 1.15;
   context.beginPath();
   context.arc(x, y, radius, 0, TAU);
   context.stroke();
+  if (opacity) drawOrbits(context, x, y, orbitViews, opacity, true);
 }

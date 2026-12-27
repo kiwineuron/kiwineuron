@@ -1,4 +1,4 @@
-import {drawGlobeScene, globeView, projectOnGlobe, radians} from './learner-globe.js?v=globe-1';
+import {drawGlobeScene, globeView, projectOnGlobe, radians} from './learner-globe.js?v=orbit-1';
 
 const W = 720;
 const H = 340;
@@ -322,7 +322,6 @@ function drawIsland(ctx, {radius, targetX, targetY}) {
 function featherEdges(canvas) {
   const ctx = canvas.getContext('2d');
   ctx.save();
-  ctx.resetTransform();
   ctx.globalCompositeOperation = 'destination-in';
   for (const [x, y] of [[canvas.width, 0], [0, canvas.height]]) {
     const mask = ctx.createLinearGradient(0, 0, x, y);

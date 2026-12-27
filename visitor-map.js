@@ -1,5 +1,5 @@
-import {createKiwiIntro, kiwiIntroDuration} from './kiwi-intro.js?v=globe-1';
-import {createGlobeRenderer, drawGlobeScene, globeView, projectOnGlobe, radians} from './learner-globe.js?v=day-night-1';
+import {createKiwiIntro, kiwiIntroDuration} from './kiwi-intro.js?v=orbit-1';
+import {createGlobeRenderer, drawGlobeScene, globeView, projectOnGlobe, radians, satelliteOpacity} from './learner-globe.js?v=orbit-1';
 
 const endpoint = document.querySelector('meta[name="visitor-map-api"]')?.content
   || new URL('./api/weekly-visits', location.href);
@@ -27,7 +27,7 @@ panel.innerHTML = `
   <p class="visitor-map-summary" role="status">Loading visitor globe…</p>
   <div class="visitor-map-frame">
     <canvas class="visitor-map-canvas" width="720" height="340" tabindex="0"
-      aria-label="Interactive globe showing current daylight and nighttime city lights. Drag or use arrow keys to spin. Use plus or minus to zoom. Select a glowing country marker or use the country list for weekly visits."></canvas>
+      aria-label="Interactive globe showing current daylight, nighttime city lights and illustrated satellites that fade as you zoom in. Drag or use arrow keys to spin. Use plus or minus to zoom. Select a glowing country marker or use the country list for weekly visits."></canvas>
     <div class="visitor-map-tools" role="group" aria-label="Globe controls">
       <button type="button" class="visitor-map-tool" aria-label="Zoom out">−</button>
       <button type="button" class="visitor-map-tool" aria-label="Zoom in">+</button>
@@ -94,12 +94,15 @@ function showCountry(country, count) {
 }
 
 function draw() {
-  if (!renderGlobe) return;
+  if (!renderGlobe || !panel.open) return;
   const centerX = canvas.width / 2;
   const centerY = canvas.height / 2;
-  drawGlobeScene(context, renderGlobe(view), centerX, centerY, view.radius);
-  markers = [];
   const now = performance.now();
+  const timestamp = Date.now();
+  drawGlobeScene(context, renderGlobe(view, timestamp), centerX, centerY, view.radius, {
+    view, timestamp, orbitalSeconds: motion.matches ? 0 : now / 1000
+  });
+  markers = [];
   for (const [country, time] of pulses) {
     if (now - time >= pulseDuration) pulses.delete(country);
   }
@@ -137,7 +140,7 @@ function draw() {
     context.stroke();
     markers.push({country, count, x, y, radius});
   }
-  if (pulses.size && !motion.matches && intro.hidden && panel.open) queueDraw();
+  if (!motion.matches && !document.hidden && intro.hidden && (pulses.size || satelliteOpacity(view.radius))) queueDraw();
   context.globalAlpha = 1;
   zoomIn.disabled = view.radius >= globeView.radius * maxZoom;
   zoomOut.disabled = view.radius <= globeView.radius;
@@ -185,6 +188,7 @@ function finishIntro(focusGlobe = false) {
   intro.hidden = true;
   controls.inert = false;
   canvas.inert = false;
+  if (panel.open) queueDraw();
   if (focusGlobe) canvas.focus();
 }
 
@@ -316,10 +320,13 @@ $('[aria-label="Close visitor globe"]').addEventListener('click', () => panel.cl
 skip.addEventListener('click', () => finishIntro(true));
 motion.addEventListener('change', () => {
   if (motion.matches) finishIntro(document.activeElement === skip);
+  if (panel.open) queueDraw();
 });
 panel.addEventListener('close', () => {
   clearInterval(refreshTimer);
   finishIntro();
+  cancelAnimationFrame(renderFrame);
+  renderFrame = undefined;
   cancelAnimationFrame(travelFrame);
   pointers.clear();
   trigger.focus();
