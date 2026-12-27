@@ -58,22 +58,29 @@ export function projectOnGlobe(longitude, latitude, view) {
   };
 }
 
-export function createGlobeRenderer(land, cityLights) {
+export function createGlobeRenderer(land, cityLights, earthSurface) {
   const map = document.createElement('canvas');
   map.width = 1440;
   const landHeight = 680;
-  map.height = landHeight;
+  const textureHeight = map.width / 2;
+  const landTop = (textureHeight - landHeight) / 2;
   const mapContext = map.getContext('2d', {willReadFrequently: true});
-  mapContext.scale(2, 2);
-  mapContext.fill(land, 'evenodd');
-  const landPixels = mapContext.getImageData(0, 0, map.width, map.height).data;
-  const lightHeight = map.width / 2;
-  const landTop = (lightHeight - landHeight) / 2;
-  let lightPixels;
-  if (cityLights) {
-    map.height = lightHeight;
-    mapContext.drawImage(cityLights, 0, 0, map.width, lightHeight);
-    lightPixels = mapContext.getImageData(0, 0, map.width, lightHeight).data;
+
+  function readTexture(image) {
+    if (!image) return null;
+    map.height = textureHeight;
+    mapContext.drawImage(image, 0, 0, map.width, textureHeight);
+    return mapContext.getImageData(0, 0, map.width, textureHeight).data;
+  }
+
+  const surfacePixels = readTexture(earthSurface);
+  const lightPixels = readTexture(cityLights);
+  let landPixels;
+  if (!surfacePixels) {
+    map.height = landHeight;
+    mapContext.scale(2, 2);
+    mapContext.fill(land, 'evenodd');
+    landPixels = mapContext.getImageData(0, 0, map.width, landHeight).data;
   }
   const size = matchMedia('(pointer: coarse)').matches ? 260 : 340;
   const globe = document.createElement('canvas');
@@ -119,22 +126,33 @@ export function createGlobeRenderer(land, cityLights) {
         const lat = Math.asin(Math.max(-1, Math.min(1, ny * cosCenter + depth * sinCenter)));
         const lon = longitude + Math.atan2(unitX[x], depth * cosCenter - ny * sinCenter);
         const mapX = (Math.floor((lon / radians + 180) * 4) % map.width + map.width) % map.width;
-        const lightY = Math.min(lightHeight - 1, Math.floor((90 - lat / radians) * 4));
-        const landY = lightY - landTop;
-        const landCoverage = landY >= 0 && landY < landHeight
-          ? landPixels[(landY * map.width + mapX) * 4 + 3] / 255 : 0;
+        const mapY = Math.min(textureHeight - 1, Math.floor((90 - lat / radians) * 4));
+        const texel = (mapY * map.width + mapX) * 4;
         const altitude = unitX[x] * sunInView.x - ny * sunInView.y + depth * sunInView.depth;
         const daylight = smoothstep(-.12, .10, altitude);
         const light = daylight * (.69 + .35 * Math.max(0, altitude));
         const haze = atmosphere[index] * (.24 + .76 * daylight);
         const glow = lightPixels && altitude < -.04
-          ? Math.sqrt(clampUnit((lightPixels[(lightY * map.width + mapX) * 4] - 8) / 247))
+          ? Math.sqrt(clampUnit((lightPixels[texel] - 8) / 247))
             * (1 - smoothstep(-.21, -.04, altitude)) * (.5 + .5 * depth)
           : 0;
         const at = index * 4;
-        pixels.data[at] = 7 + 10 * landCoverage + (36 + 97 * landCoverage) * light + 69 * haze + 238 * glow;
-        pixels.data[at + 1] = 17 + 15 * landCoverage + (98 + 39 * landCoverage) * light + 107 * haze + 182 * glow;
-        pixels.data[at + 2] = 32 + 13 * landCoverage + (93 - 42 * landCoverage) * light + 119 * haze + 102 * glow;
+        if (surfacePixels) {
+          // A little reflected light leaves coastlines visible under the night lights.
+          const red = surfacePixels[texel];
+          const green = surfacePixels[texel + 1];
+          const blue = surfacePixels[texel + 2];
+          pixels.data[at] = 5 + (.08 + .91 * light) * red + 8 * light + 69 * haze + 238 * glow;
+          pixels.data[at + 1] = 10 + (.08 + .92 * light) * green + 13 * light + 107 * haze + 182 * glow;
+          pixels.data[at + 2] = 22 + (.09 + .91 * light) * blue + 20 * light + 119 * haze + 102 * glow;
+        } else {
+          const landY = mapY - landTop;
+          const coverage = landY >= 0 && landY < landHeight
+            ? landPixels[(landY * map.width + mapX) * 4 + 3] / 255 : 0;
+          pixels.data[at] = 7 + 10 * coverage + (36 + 97 * coverage) * light + 69 * haze + 238 * glow;
+          pixels.data[at + 1] = 17 + 15 * coverage + (98 + 39 * coverage) * light + 107 * haze + 182 * glow;
+          pixels.data[at + 2] = 32 + 13 * coverage + (93 - 42 * coverage) * light + 119 * haze + 102 * glow;
+        }
       }
     }
     globeContext.putImageData(pixels, 0, 0);

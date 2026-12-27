@@ -1,4 +1,4 @@
-import {drawGlobeScene, globeView, projectOnGlobe, radians} from './learner-globe.js?v=orbit-1';
+import {drawGlobeScene, globeView, projectOnGlobe, radians} from './learner-globe.js?v=surface-1';
 
 const W = 720;
 const H = 340;

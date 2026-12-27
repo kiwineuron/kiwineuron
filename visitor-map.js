@@ -1,5 +1,5 @@
 import {createKiwiIntro, kiwiIntroDuration} from './kiwi-intro.js?v=orbit-1';
-import {createGlobeRenderer, drawGlobeScene, globeView, projectOnGlobe, radians, satelliteOpacity} from './learner-globe.js?v=orbit-1';
+import {createGlobeRenderer, drawGlobeScene, globeView, projectOnGlobe, radians, satelliteOpacity} from './learner-globe.js?v=surface-1';
 
 const endpoint = document.querySelector('meta[name="visitor-map-api"]')?.content
   || new URL('./api/weekly-visits', location.href);
@@ -41,7 +41,7 @@ panel.innerHTML = `
   <p class="visitor-map-selection" role="status" hidden></p>
   <div class="visitor-map-caption">
     <span>Drag to spin · Scroll or pinch to zoom</span>
-    <span>Live day and night · <a href="https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/" target="_blank" rel="noopener noreferrer">City lights: NASA Black Marble</a> · <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a></span>
+    <span>NASA <a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/" target="_blank" rel="noopener noreferrer">Blue Marble</a> terrain and <a href="https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/" target="_blank" rel="noopener noreferrer">Black Marble</a> lights · <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a></span>
   </div>
   <details class="visitor-map-countries" hidden>
     <summary>Weekly visits by country or territory</summary>
@@ -218,14 +218,21 @@ function playIntro() {
   introFrame = requestAnimationFrame(animate);
 }
 
+async function loadTexture(path) {
+  const image = new Image();
+  image.src = new URL(path, import.meta.url).href;
+  return image.decode().then(() => image, () => null);
+}
+
 async function getGlobe() {
-  const cityLights = new Image();
-  cityLights.src = new URL('./city-lights.jpg', import.meta.url).href;
-  const lightsReady = cityLights.decode().then(() => cityLights, () => null);
-  const response = await fetch(new URL('./world-map.json', import.meta.url));
+  const [response, lights, surface] = await Promise.all([
+    fetch(new URL('./world-map.json', import.meta.url)),
+    loadTexture('./city-lights.jpg'),
+    loadTexture('./earth-surface.jpg')
+  ]);
   if (!response.ok) throw new Error('Could not load the globe');
   const map = await response.json();
-  renderGlobe = createGlobeRenderer(new Path2D(map.path), await lightsReady);
+  renderGlobe = createGlobeRenderer(new Path2D(map.path), lights, surface);
   for (const [code, name, x, y] of map.places) {
     places.set(code, {name, longitude: (x / 2 - 180) * radians, latitude: (85 - y / 2) * radians});
   }
