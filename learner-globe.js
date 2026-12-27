@@ -58,109 +58,171 @@ export function projectOnGlobe(longitude, latitude, view) {
   };
 }
 
-export function createGlobeRenderer(land, cityLights, earthSurface) {
+export function createGlobeRenderer(land, cityLights, earthSurface, regionalSurface) {
   const map = document.createElement('canvas');
-  map.width = 1440;
-  const landHeight = 680;
-  const textureHeight = map.width / 2;
-  const landTop = (textureHeight - landHeight) / 2;
+  const width = map.width = 1440;
+  const textureHeight = width / 2;
   const mapContext = map.getContext('2d', {willReadFrequently: true});
-
-  function readTexture(image) {
+  function readTexture(image, textureWidth, height) {
     if (!image) return null;
-    map.height = textureHeight;
-    mapContext.drawImage(image, 0, 0, map.width, textureHeight);
-    return mapContext.getImageData(0, 0, map.width, textureHeight).data;
+    map.width = textureWidth;
+    map.height = height;
+    mapContext.drawImage(image, 0, 0, textureWidth, height);
+    return mapContext.getImageData(0, 0, textureWidth, height).data;
   }
-
-  const surfacePixels = readTexture(earthSurface);
-  const lightPixels = readTexture(cityLights);
+  const surfacePixels = readTexture(earthSurface, width, textureHeight);
+  const lightPixels = readTexture(cityLights, width, textureHeight);
+  const tileWidth = regionalSurface?.naturalWidth ?? 0;
+  const tileHeight = regionalSurface?.naturalHeight ?? 0;
+  const tileScale = tileWidth / 64;
+  const tile = readTexture(regionalSurface, tileWidth, tileHeight);
+  const landHeight = 680;
+  const landTop = (textureHeight - landHeight) / 2;
   let landPixels;
   if (!surfacePixels) {
+    map.width = width;
     map.height = landHeight;
     mapContext.scale(2, 2);
     mapContext.fill(land, 'evenodd');
-    landPixels = mapContext.getImageData(0, 0, map.width, landHeight).data;
+    landPixels = mapContext.getImageData(0, 0, width, landHeight).data;
+  }
+
+  function frame(frameWidth, height) {
+    const canvas = document.createElement('canvas');
+    canvas.width = frameWidth;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    return {canvas, context, pixels: context.createImageData(frameWidth, height)};
   }
   const size = matchMedia('(pointer: coarse)').matches ? 260 : 340;
-  const globe = document.createElement('canvas');
-  globe.width = globe.height = size;
-  const globeContext = globe.getContext('2d');
-  const pixels = globeContext.createImageData(size, size);
-  const unitX = new Float32Array(size);
-  const unitY = new Float32Array(size);
-  const surface = new Float32Array(size * size);
-  const atmosphere = new Float32Array(size * size);
-  for (let x = 0; x < size; x++) unitX[x] = (x + .5) * 2 / size - 1;
-  for (let y = 0; y < size; y++) unitY[y] = 1 - (y + .5) * 2 / size;
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const index = y * size + x;
-      const projectedRadius = Math.hypot(unitX[x], unitY[y]);
-      if (projectedRadius >= 1) continue;
-      const depth = Math.sqrt(1 - projectedRadius * projectedRadius);
-      surface[index] = depth;
-      atmosphere[index] = .4 * (1 - depth) ** 3;
-      pixels.data[index * 4 + 3] = Math.min(255, (1 - projectedRadius) * size * 125);
+  const globe = frame(size, size);
+  let flyover;
+  const sample = new Float32Array(3);
+  const detailSample = new Float32Array(3);
+
+  function sampleColor(source, stride, height, x, y, output) {
+    const left = Math.floor(x);
+    const top = Math.floor(y);
+    const right = (left + 1) % stride;
+    const bottom = Math.min(height - 1, top + 1);
+    const row = top * stride;
+    const nextRow = bottom * stride;
+    const dx = x - left;
+    const dy = y - top;
+    for (let i = 0; i < 3; i++) {
+      const near = source[(row + left) * 4 + i] * (1 - dx) + source[(row + right) * 4 + i] * dx;
+      const far = source[(nextRow + left) * 4 + i] * (1 - dx) + source[(nextRow + right) * 4 + i] * dx;
+      output[i] = near * (1 - dy) + far * dy;
     }
+  }
+
+  function renderFrame(target, view, timestamp, centerX, centerY, radius, zoomRadius = radius) {
+    const {canvas, context, pixels} = target;
+    const {data} = pixels;
+    const sun = projectSun(timestamp, view);
+    const sinCenter = Math.sin(view.latitude);
+    const cosCenter = Math.cos(view.latitude);
+    // Local daylight helps the clearing read, then gives way to the current Sun as the horizon comes into view.
+    const ambient = .83 * smoothstep(235, 2200, zoomRadius);
+    const regionalDetail = tile ? smoothstep(850, 2500, zoomRadius) : 0;
+    const inverseRadius = 1 / radius;
+    data.fill(0);
+    for (let y = 0; y < canvas.height; y++) {
+      const ny = (centerY - y - .5) * inverseRadius;
+      const rowRadius = 1 - ny * ny;
+      if (rowRadius <= 0) continue;
+      const halfWidth = Math.sqrt(rowRadius) * radius;
+      const first = Math.max(0, Math.ceil(centerX - halfWidth - .5));
+      const last = Math.min(canvas.width - 1, Math.floor(centerX + halfWidth - .5));
+      for (let x = first; x <= last; x++) {
+        const nx = (x + .5 - centerX) * inverseRadius;
+        const depth = Math.sqrt(Math.max(0, rowRadius - nx * nx));
+        const lat = Math.asin(clampUnit((ny * cosCenter + depth * sinCenter + 1) / 2) * 2 - 1);
+        const lon = view.longitude + Math.atan2(nx, depth * cosCenter - ny * sinCenter);
+        const mapX = ((lon / radians + 180) * 4 % width + width) % width;
+        const mapY = Math.min(textureHeight - 1, (90 - lat / radians) * 4);
+        const texel = (Math.floor(mapY) * width + Math.floor(mapX)) * 4;
+        const altitude = nx * sun.x - ny * sun.y + depth * sun.depth;
+        const daylight = smoothstep(-.12, .10, altitude);
+        const light = Math.max(ambient, daylight * (.69 + .35 * Math.max(0, altitude)));
+        const haze = .4 * (1 - depth) ** 3 * (.24 + .76 * daylight);
+        const glow = lightPixels && altitude < -.04
+          ? Math.sqrt(clampUnit((lightPixels[texel] - 8) / 247))
+            * (1 - smoothstep(-.21, -.04, altitude)) * (.5 + .5 * depth) * (1 - ambient)
+          : 0;
+        const at = (y * canvas.width + x) * 4;
+        if (surfacePixels) {
+          sampleColor(surfacePixels, width, textureHeight, mapX, mapY, sample);
+          if (regionalDetail) {
+            // NASA regional crop spans 164°E–180°E and 30°S–49°S.
+            const tileX = (mapX - 1376) * tileScale;
+            const tileY = (mapY - 480) * tileScale;
+            const edge = Math.min(tileX, tileWidth - 1 - tileX, tileY, tileHeight - 1 - tileY);
+            if (edge > 0) {
+              sampleColor(tile, tileWidth, tileHeight, tileX, tileY, detailSample);
+              const weight = regionalDetail * smoothstep(0, tileScale * 4, edge);
+              for (let channel = 0; channel < 3; channel++) {
+                sample[channel] += (detailSample[channel] - sample[channel]) * weight;
+              }
+            }
+          }
+          data[at] = 5 + (.08 + .91 * light) * sample[0] + 8 * light + 69 * haze + 238 * glow;
+          data[at + 1] = 10 + (.08 + .92 * light) * sample[1] + 13 * light + 107 * haze + 182 * glow;
+          data[at + 2] = 22 + (.09 + .91 * light) * sample[2] + 20 * light + 119 * haze + 102 * glow;
+        } else {
+          const landY = Math.floor(mapY) - landTop;
+          const coverage = landY >= 0 && landY < landHeight
+            ? landPixels[(landY * width + Math.floor(mapX)) * 4 + 3] / 255 : 0;
+          data[at] = 7 + 10 * coverage + (36 + 97 * coverage) * light + 69 * haze + 238 * glow;
+          data[at + 1] = 17 + 15 * coverage + (98 + 39 * coverage) * light + 107 * haze + 182 * glow;
+          data[at + 2] = 32 + 13 * coverage + (93 - 42 * coverage) * light + 119 * haze + 102 * glow;
+        }
+        data[at + 3] = clampUnit(depth * depth * radius) * 255;
+      }
+    }
+    context.putImageData(pixels, 0, 0);
+    return canvas;
   }
 
   let previousLongitude;
   let previousLatitude;
   let previousMinute;
-  return ({longitude, latitude}, timestamp = Date.now()) => {
+  function renderGlobe(view, timestamp = Date.now()) {
+    const {longitude, latitude} = view;
     const currentMinute = Math.floor(timestamp / minute);
-    if (longitude === previousLongitude && latitude === previousLatitude && currentMinute === previousMinute) return globe;
+    if (longitude === previousLongitude && latitude === previousLatitude && currentMinute === previousMinute) return globe.canvas;
     previousLongitude = longitude;
     previousLatitude = latitude;
     previousMinute = currentMinute;
-    const sunInView = projectSun(timestamp, {longitude, latitude});
-    const sinCenter = Math.sin(latitude);
-    const cosCenter = Math.cos(latitude);
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        const index = y * size + x;
-        const depth = surface[index];
-        if (!depth) continue;
-        const ny = unitY[y];
-        const lat = Math.asin(Math.max(-1, Math.min(1, ny * cosCenter + depth * sinCenter)));
-        const lon = longitude + Math.atan2(unitX[x], depth * cosCenter - ny * sinCenter);
-        const mapX = (Math.floor((lon / radians + 180) * 4) % map.width + map.width) % map.width;
-        const mapY = Math.min(textureHeight - 1, Math.floor((90 - lat / radians) * 4));
-        const texel = (mapY * map.width + mapX) * 4;
-        const altitude = unitX[x] * sunInView.x - ny * sunInView.y + depth * sunInView.depth;
-        const daylight = smoothstep(-.12, .10, altitude);
-        const light = daylight * (.69 + .35 * Math.max(0, altitude));
-        const haze = atmosphere[index] * (.24 + .76 * daylight);
-        const glow = lightPixels && altitude < -.04
-          ? Math.sqrt(clampUnit((lightPixels[texel] - 8) / 247))
-            * (1 - smoothstep(-.21, -.04, altitude)) * (.5 + .5 * depth)
-          : 0;
-        const at = index * 4;
-        if (surfacePixels) {
-          // A little reflected light leaves coastlines visible under the night lights.
-          const red = surfacePixels[texel];
-          const green = surfacePixels[texel + 1];
-          const blue = surfacePixels[texel + 2];
-          pixels.data[at] = 5 + (.08 + .91 * light) * red + 8 * light + 69 * haze + 238 * glow;
-          pixels.data[at + 1] = 10 + (.08 + .92 * light) * green + 13 * light + 107 * haze + 182 * glow;
-          pixels.data[at + 2] = 22 + (.09 + .91 * light) * blue + 20 * light + 119 * haze + 102 * glow;
-        } else {
-          const landY = mapY - landTop;
-          const coverage = landY >= 0 && landY < landHeight
-            ? landPixels[(landY * map.width + mapX) * 4 + 3] / 255 : 0;
-          pixels.data[at] = 7 + 10 * coverage + (36 + 97 * coverage) * light + 69 * haze + 238 * glow;
-          pixels.data[at + 1] = 17 + 15 * coverage + (98 + 39 * coverage) * light + 107 * haze + 182 * glow;
-          pixels.data[at + 2] = 32 + 13 * coverage + (93 - 42 * coverage) * light + 119 * haze + 102 * glow;
-        }
-      }
-    }
-    globeContext.putImageData(pixels, 0, 0);
-    return globe;
+    return renderFrame(globe, view, timestamp, size / 2, size / 2, size / 2);
+  }
+  renderGlobe.flyover = (view, {timestamp, x, y, width: viewportWidth, height, radius}) => {
+    const factor = .60;
+    flyover ??= frame(Math.round(viewportWidth * factor), Math.round(height * factor));
+    return renderFrame(flyover, view, timestamp, x * factor, y * factor, radius * factor, radius);
   };
+  return renderGlobe;
 }
 
-function drawBackdrop(context, x, y, radius) {
+let starSeed = 714;
+function starRandom() {
+  starSeed = (Math.imul(starSeed, 1664525) + 1013904223) >>> 0;
+  return starSeed / 4294967296;
+}
+const stars = Array.from({length: 560}, (_, index) => {
+  const longitude = starRandom() * TAU;
+  const z = starRandom() * 2 - 1;
+  const ring = Math.sqrt(1 - z * z);
+  return {
+    x: ring * Math.cos(longitude),
+    y: ring * Math.sin(longitude),
+    z,
+    size: index % 29 === 0 ? 2.45 : .55 + starRandom() ** 2 * 1.25,
+    light: .23 + starRandom() * .61
+  };
+});
+
+function drawBackdrop(context, x, y, radius, view) {
   const {width, height} = context.canvas;
   context.fillStyle = '#0a1723';
   context.fillRect(0, 0, width, height);
@@ -169,14 +231,23 @@ function drawBackdrop(context, x, y, radius) {
   halo.addColorStop(1, '#182d3e00');
   context.fillStyle = halo;
   context.fillRect(0, 0, width, height);
+  const sinLon = Math.sin(view.longitude);
+  const cosLon = Math.cos(view.longitude);
+  const sinLat = Math.sin(view.latitude);
+  const cosLat = Math.cos(view.latitude);
   context.save();
-  context.fillStyle = '#d1e4fc';
-  for (let i = 1; i <= 117; i++) {
-    const size = i % 19 === 0 ? 1.9 : .65 + (i % 7) * .12;
-    const starX = (i * 137.51 + Math.sin(i * 2.31) * 33 + width) % width;
-    const starY = (i * 91.79 + Math.sin(i * 5.3) * 41 + height) % height;
-    context.globalAlpha = size > 1.8 ? .76 : .25 + (i % 6) * .048;
-    context.fillRect(starX, starY, size, size);
+  for (const star of stars) {
+    const radial = star.x * cosLon + star.y * sinLon;
+    const depth = radial * cosLat + star.z * sinLat;
+    if (depth <= 0) continue;
+    const starX = width / 2 + (star.y * cosLon - star.x * sinLon) * width * .63 / depth;
+    const starY = height / 2 + (radial * sinLat - star.z * cosLat) * height * .98 / depth;
+    if (starX < -4 || starX > width + 4 || starY < -4 || starY > height + 4) continue;
+    context.globalAlpha = star.light;
+    context.fillStyle = star.size > 2 ? '#fff5db' : '#d1e4fc';
+    context.beginPath();
+    context.arc(starX, starY, star.size * .56, 0, TAU);
+    context.fill();
   }
   context.restore();
 }
@@ -268,8 +339,8 @@ function drawOrbits(context, x, y, orbitViews, opacity, front) {
 }
 
 export function drawGlobeScene(context, texture, x, y, radius, scene) {
-  drawBackdrop(context, x, y, radius);
-  if (scene) drawSun(context, x, y, projectSun(scene.timestamp, scene.view));
+  drawBackdrop(context, x, y, radius, scene?.view ?? globeView);
+  if (scene) drawSun(context, context.canvas.width / 2, context.canvas.height / 2, projectSun(scene.timestamp, scene.view));
   const opacity = scene ? satelliteOpacity(radius) : 0;
   const orbitViews = opacity ? orbits.map(orbit => ({
     u: projectOnGlobe(orbit.node, 0, scene.view),
@@ -278,11 +349,17 @@ export function drawGlobeScene(context, texture, x, y, radius, scene) {
     angle: orbit.phase + scene.orbitalSeconds / orbit.period * TAU
   })) : [];
   if (opacity) drawOrbits(context, x, y, orbitViews, opacity, false);
-  context.drawImage(texture, x - radius, y - radius, radius * 2, radius * 2);
-  context.strokeStyle = '#a2dac9a0';
-  context.lineWidth = 1.15;
-  context.beginPath();
-  context.arc(x, y, radius, 0, TAU);
-  context.stroke();
+  if (scene?.framed) {
+    context.drawImage(texture, 0, 0, context.canvas.width, context.canvas.height);
+  } else {
+    context.drawImage(texture, x - radius, y - radius, radius * 2, radius * 2);
+  }
+  if (radius < context.canvas.width * 2) {
+    context.strokeStyle = '#a2dac9a0';
+    context.lineWidth = 1.15;
+    context.beginPath();
+    context.arc(x, y, radius, 0, TAU);
+    context.stroke();
+  }
   if (opacity) drawOrbits(context, x, y, orbitViews, opacity, true);
 }

@@ -1,5 +1,5 @@
-import {createKiwiIntro, kiwiIntroDuration} from './kiwi-intro.js?v=orbit-1';
-import {createGlobeRenderer, drawGlobeScene, globeView, projectOnGlobe, radians, satelliteOpacity} from './learner-globe.js?v=surface-1';
+import {createKiwiIntro, kiwiIntroDuration} from './kiwi-intro.js?v=flight-1';
+import {createGlobeRenderer, drawGlobeScene, globeView, projectOnGlobe, radians, satelliteOpacity} from './learner-globe.js?v=flight-1';
 
 const endpoint = document.querySelector('meta[name="visitor-map-api"]')?.content
   || new URL('./api/weekly-visits', location.href);
@@ -197,22 +197,22 @@ function playIntro() {
   introShown = true;
   let drawIntro;
   try {
-    drawIntro = createKiwiIntro(introCanvas, renderGlobe(globeView));
+    drawIntro = createKiwiIntro(introCanvas, renderGlobe);
   } catch {
     return;
   }
-  drawIntro(0);
+  const start = performance.now();
+  drawIntro(0, start / 1000);
   intro.hidden = false;
   controls.inert = true;
   canvas.inert = true;
-  const start = performance.now();
   function animate(now) {
     const seconds = (now - start) / 1000;
     if (seconds >= kiwiIntroDuration) {
       finishIntro(document.activeElement === skip);
       return;
     }
-    drawIntro(seconds);
+    drawIntro(seconds, now / 1000);
     introFrame = requestAnimationFrame(animate);
   }
   introFrame = requestAnimationFrame(animate);
@@ -225,14 +225,15 @@ async function loadTexture(path) {
 }
 
 async function getGlobe() {
-  const [response, lights, surface] = await Promise.all([
+  const [response, lights, surface, regional] = await Promise.all([
     fetch(new URL('./world-map.json', import.meta.url)),
     loadTexture('./city-lights.jpg'),
-    loadTexture('./earth-surface.jpg')
+    loadTexture('./earth-surface.jpg'),
+    motion.matches ? null : loadTexture('./new-zealand-surface.jpg')
   ]);
   if (!response.ok) throw new Error('Could not load the globe');
   const map = await response.json();
-  renderGlobe = createGlobeRenderer(new Path2D(map.path), lights, surface);
+  renderGlobe = createGlobeRenderer(new Path2D(map.path), lights, surface, regional);
   for (const [code, name, x, y] of map.places) {
     places.set(code, {name, longitude: (x / 2 - 180) * radians, latitude: (85 - y / 2) * radians});
   }
