@@ -1,4 +1,15 @@
 (() => {
+  const platform = navigator.userAgentData?.platform || navigator.platform || '';
+  const touchApple = /iPad|iPhone|iPod/i.test(platform)
+    || (/^Mac/i.test(platform) && navigator.maxTouchPoints > 1);
+  const keyboard = touchApple || navigator.userAgentData?.mobile ? null
+    : /^Win/i.test(platform) ? {name: 'Windows', modifier: 'Ctrl', enter: 'Enter'}
+    : /^Mac/i.test(platform) ? {name: 'macOS', modifier: 'Command', enter: 'Return'}
+    : null;
+  const searchKeys = keyboard && `${keyboard.modifier} + K`;
+  const pasteKeys = keyboard && `${keyboard.modifier} + V`;
+  const lineBreakKeys = keyboard && `Shift + ${keyboard.enter}`;
+
   const activities = [
     {
       title: 'Send your first message', task: 'Ask a question about an everyday topic and send it in the practice chat.',
@@ -49,7 +60,7 @@
       tip: 'Name one visible difference, such as wording, length, or an example.'
     },
     {
-      title: 'Keep a useful reply', task: 'Use Copy on a sample reply. Paste one sentence or a short excerpt into the practice note.',
+      title: 'Keep a useful reply', task: `Select Copy on a sample reply. ${pasteKeys ? `In the practice note, press ${pasteKeys} or choose Paste from the text menu.` : 'Choose Paste from the text menu in the practice note.'} Keep one useful sentence or a short excerpt.`,
       hint: 'Copy the reply, then paste the part you want to keep.', feature: 'Copy reply', needs: ['copy', 'note'],
       seed: 'leaves', note: true, check: text => /\b(leaf|leaves|pigment|plant|chlorophyll|colour|color)\b/i.test(text),
       tip: 'Paste a specific sentence you would keep. That gives you something useful to refer back to.'
@@ -73,16 +84,16 @@
       tip: 'Choose a short title with two or three words you’re likely to remember.'
     },
     {
-      title: 'Search chat history with a shortcut', task: 'Use Ctrl + K on Windows or Command + K on Mac to open Search. On a touch device, use Search chats. Search for bread or dough and open the matching chat.',
-      hint: 'dough', feature: 'Ctrl / Command + K', needs: ['search-bread'],
+      title: 'Search chat history', task: `${searchKeys ? `Press ${searchKeys} or select Search chats.` : 'Select Search chats.'} Search for bread or dough and open the matching chat.`,
+      hint: 'dough', feature: 'Chat history search', needs: ['search-bread'],
       seed: 'history', check: text => /\b(bread|dough|baking)\b/i.test(text),
       tip: 'Use a distinctive word from the chat title or messages. The shortcut opens history search on the ChatGPT website for signed-in users.'
     },
     {
-      title: 'Add a line break without sending', task: 'Write a two-line message. Try Shift + Enter for the line break on a keyboard, or use the Return key on a touch keyboard. Then select Send.',
-      hint: 'Topic: Indoor plants.\nQuestion: Which ones suit a sunny window?', feature: 'Shift + Enter', needs: ['send'],
+      title: 'Add a line break without sending', task: `Write a two-line message. ${lineBreakKeys ? `Press ${lineBreakKeys} or select Add line break.` : 'Select Add line break.'} When you’re ready, select Send.`,
+      hint: 'Topic: Indoor plants.\nQuestion: Which ones suit a sunny window?', feature: 'Line break', needs: ['send'],
       check: text => /\n\s*\S/.test(text), requiredText: true,
-      tip: 'Put the topic on one line and your question on the next. In this practice chat, Enter sends and Shift + Enter adds a line break.'
+      tip: 'Put the topic on one line and your question on the next so each is easy to spot.'
     },
     {
       title: 'Stop a response', task: 'Send a practice message and use Stop while the reply is being written. The lab waits several seconds so you have time to try it.',
@@ -205,6 +216,7 @@
     let currentReply = '';
     let temporaryChat = null;
     let replyStopped = false;
+    let replyForNote = '';
 
     function save() {
       try {
@@ -244,6 +256,7 @@
       searchOpen = toolsOpen = renaming = false;
       searchTerm = '';
       editIndex = -1;
+      replyForNote = '';
     }
 
     function render(focusTarget) {
@@ -281,7 +294,8 @@
         ${main}
         <p class="basics-intro">Practise right here with sample replies and feedback on what you type and try. Your work saves on this device.</p>
         <details class="basics-shortcuts"><summary>Keyboard shortcuts</summary>
-          <p><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd> opens chat search. <kbd>Esc</kbd> closes search in the lab. In the lab’s message box, <kbd>Enter</kbd> sends and <kbd>Shift</kbd> + <kbd>Enter</kbd> starts a new line.</p>
+          ${keyboard ? `<p><strong>${keyboard.name}</strong> · <kbd>${searchKeys}</kbd> opens chat search, <kbd>Esc</kbd> closes it, and <kbd>${pasteKeys}</kbd> pastes into the note. In the practice chat, <kbd>${keyboard.enter}</kbd> sends a message and <kbd>${lineBreakKeys}</kbd> starts a new line.</p>` : ''}
+          <p>Use the on-screen controls to complete every activity. For example, select Search chats to search or Send to send your message.</p>
         </details>
         <div class="basics-progress">
           <strong>Activity ${step} of ${activities.length}</strong>
@@ -301,7 +315,7 @@
           </div>
           ${searchOpen ? `<div class="lab-search"><label for="lab-search">Search chat history</label>
             <input id="lab-search" type="search" autocomplete="off" value="${escape(searchTerm)}">
-            <p class="lab-keyboard"><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd> opens search</p></div>` : ''}
+            ${keyboard ? `<p class="lab-keyboard"><kbd>Esc</kbd> closes search.</p>` : ''}</div>` : ''}
           <div class="lab-chat-list" aria-label="Saved practice chats"></div>
           <div class="lab-chat-heading">
             ${renaming ? `<form class="lab-rename"><label for="lab-title">Chat name</label><input id="lab-title" maxlength="55" required value="${escape(chat.title)}"><button type="submit">Save name</button><button class="basics-secondary" type="button" data-action="cancel-rename">Cancel</button></form>`
@@ -333,6 +347,7 @@
             <textarea id="lab-message" maxlength="${maxLength}" rows="3" required>${escape(run.draft)}</textarea>
             <div class="basics-actions">
               ${currentReply ? '<button type="button" data-action="stop">Stop</button>' : `<button type="submit">${editIndex >= 0 ? 'Save edit' : 'Send'}</button>`}
+              ${activity.feature === 'Line break' ? '<button type="button" class="basics-secondary" data-action="line-break">Add line break</button>' : ''}
               ${editIndex >= 0 ? '<button type="button" class="basics-secondary" data-action="cancel-edit">Cancel edit</button>' : ''}
             </div>
           </form>
@@ -340,6 +355,7 @@
         </section>
         ${activity.note ? `<form class="card lab-note"><label for="lab-note">Your practice note</label>
           <textarea id="lab-note" rows="3" maxlength="${maxLength}" required>${escape(run.note)}</textarea>
+          ${replyForNote ? '<button type="button" class="basics-secondary" data-action="insert-reply">Insert reply into note</button>' : ''}
           <button type="submit" class="basics-secondary">Save note</button></form>` : ''}
         ${run.checked ? feedback(activity, run, ready) : ''}
         <div class="basics-navigation">
@@ -355,9 +371,11 @@
       section.addEventListener('submit', handleSubmit);
       section.addEventListener('input', handleInput);
       section.addEventListener('keydown', event => {
-        if (event.target.id === 'lab-message' && event.key === 'Enter' && !event.shiftKey && !event.isComposing && !currentReply && matchMedia('(pointer: fine)').matches) {
+        if (event.target.id === 'lab-message' && event.key === 'Enter' && !event.shiftKey
+          && !event.ctrlKey && !event.altKey && !event.metaKey && !event.isComposing && !currentReply
+          && (keyboard || matchMedia('(pointer: fine)').matches)) {
           event.preventDefault();
-          event.target.form.requestSubmit();
+          event.target.form.querySelector('button[type="submit"]')?.click();
         }
       });
       focus(focusTarget);
@@ -460,7 +478,7 @@
         run.draft = editing ? chat.messages[index].text : '';
         render('#lab-message');
       } else if (action === 'retry') {
-        const earlier = chat.messages.slice(0, index).findLast(m => m.role === 'user');
+        const earlier = chat.messages.slice(0, index).reverse().find(m => m.role === 'user');
         if (!earlier) return;
         const original = sampleAnswer(run, earlier.text);
         const alternate = sampleAnswer(run, earlier.text, true);
@@ -471,6 +489,21 @@
         render(`[data-action="retry"][data-index="${index}"]`);
       } else if (action === 'copy') {
         copyReply(chat.messages[index].text, run);
+      } else if (action === 'line-break') {
+        const field = app.querySelector('#lab-message');
+        if (field.value.length - (field.selectionEnd - field.selectionStart) < maxLength) {
+          field.setRangeText('\n', field.selectionStart, field.selectionEnd, 'end');
+          run.draft = field.value;
+          save();
+        }
+        field.focus();
+      } else if (action === 'insert-reply') {
+        const note = app.querySelector('#lab-note');
+        const separator = note.value.trim() ? '\n' : '';
+        note.value = (note.value + separator + replyForNote).slice(0, maxLength);
+        run.note = note.value;
+        save();
+        note.focus();
       } else if (action === 'stop') {
         stopPending();
         replyStopped = true;
@@ -494,18 +527,20 @@
     }
 
     async function copyReply(text, run) {
-      const announcement = app.querySelector('.lab-announcement');
+      let copied = false;
       try {
         await navigator.clipboard.writeText(text);
-        if (announcement) announcement.textContent = 'Reply copied.';
-      } catch {
-        if (announcement) {
-          announcement.textContent = 'Select the sample reply to copy it: ' + text;
-          announcement.tabIndex = -1;
-          announcement.focus();
-        }
+        copied = true;
+      } catch {}
+      if (!app.querySelector('.basics-lab') || run !== activeRun()) return;
+      signal('copy');
+      if (!copied && activities[progress.step].note) {
+        replyForNote = text;
+        render('[data-action="insert-reply"]');
       }
-      if (run === activeRun()) signal('copy');
+      app.querySelector('.lab-announcement').textContent = copied ? 'Reply copied.'
+        : replyForNote ? 'Clipboard unavailable. You can insert the reply into your practice note.'
+        : 'Clipboard unavailable. You can select the reply text and copy it from the text menu.';
     }
 
     function handleSubmit(event) {
@@ -587,7 +622,7 @@
 
     keyListener = event => {
       if (!app.querySelector('.basics-lab') || document.querySelector('dialog[open]')) return;
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && !event.isComposing && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         searchOpen = true;
         render('#lab-search');

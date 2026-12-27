@@ -11,8 +11,8 @@
         'Retry or stop a reply',
         'Copy a useful part of a response',
         'Start, rename, and reopen a chat',
-        'Find chat history with Ctrl or Command + K',
-        'Use Enter and Shift + Enter in the practice chat',
+        'Find chat history using Search chats or Ctrl + K (Windows) / Command + K (macOS)',
+        'Send a message and start a new line using your keyboard or the practice controls',
         'Try a Temporary Chat',
         'Start and steer a short conversation'
       ]
@@ -89,7 +89,7 @@
       description: 'Ask useful questions about a sample document, screenshot, or photo.',
       practice: 5,
       lessons: [
-        'Choose a sample file and open the attachment menu',
+        'Choose an in-browser sample file and open the attachment menu',
         'Remove identifying details from test material',
         'Ask for a summary of a selected section',
         'Extract actions and due dates',
@@ -105,7 +105,7 @@
       title: 'Data, spreadsheets and code',
       description: 'Make sense of small datasets and use chat to explain simple formulas or code.',
       lessons: [
-        'Read a small sample spreadsheet',
+        'Read a small sample spreadsheet in the browser',
         'Spot missing values and duplicate rows',
         'Ask for a useful table',
         'Check a total against the source data',
@@ -138,7 +138,7 @@
       title: 'Voice, study and learning',
       description: 'Practise speaking, asking for hints, and testing your own understanding.',
       lessons: [
-        'Find the audio Voice control',
+        'Find the Voice control in the browser and try the text alternative if needed',
         'Tell dictation and a voice conversation apart',
         'Practise a short conversation in text or audio',
         'Find Study mode',
@@ -160,7 +160,7 @@
         'Find the Plugins directory',
         'Check an app’s Free-plan and account requirements',
         'Read the permissions in a sample connection',
-        'Choose an app for one specific task',
+        'Choose a web app for one specific task',
         'Review a sample read or write action before approving',
         'Find where to manage or disconnect an app',
         'Build the same workflow with sample material and no connection'
@@ -186,6 +186,7 @@
       <div class="course-header">
         <h2 id="course-title">Course chapters</h2>
         <p>${count} chapters · ${lessonCount} planned lessons · about 15 minutes per chapter</p>
+        <p>Use a web browser on Windows or macOS. Follow the shortcuts for your keyboard or use the on-screen controls.</p>
         <p>Built around ChatGPT Free. Tool limits and app access can vary. The connected-app chapter includes a practice path without a third-party account.</p>
       </div>
       <ol class="course-grid">
