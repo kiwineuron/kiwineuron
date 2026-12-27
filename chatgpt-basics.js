@@ -168,6 +168,28 @@
   const words = (value, count) => value.trim().split(/\s+/).slice(0, count).join(' ');
   const message = (role, text) => ({role, text});
 
+  function lessonBanner(title, subtitle, earned) {
+    return `<div class="lesson-banner">
+      <div>
+        <a class="lesson-back" href="#learn">← All chapters</a>
+        <h1>${title}</h1>
+        <p>${subtitle}</p>
+        <span class="lesson-xp">${earned ? '100 XP earned' : 'Earn 100 XP'}</span>
+      </div>
+    </div>`;
+  }
+
+  function loadExample(field, example, status) {
+    if (field.value.trim()) {
+      status.textContent = 'Your draft is still here. Clear it to load the example.';
+    } else {
+      field.value = example;
+      field.dispatchEvent(new Event('input', {bubbles: true}));
+      status.textContent = 'Example loaded. Edit it to make it your own.';
+    }
+    field.focus();
+  }
+
   function makeRun(activity) {
     const leaves = {id: 'leaves', title: 'Autumn leaves', messages: [message('user','Why do leaves change colour in autumn?'), message('assistant',sampleReply)]};
     const bread = {id: 'bread', title: 'Bread practice', messages: [message('user','Why does dough rise?'), message('assistant','Yeast makes small bubbles of gas in the dough, which make it expand.')]};
@@ -260,13 +282,10 @@
     }
 
     function render(focusTarget) {
-      const main = `
-        <a href="#learn">← All lessons</a>
-        <p class="eyebrow">LESSON 1</p>
-        <h1>ChatGPT basics</h1>`;
+      const main = lessonBanner('ChatGPT basics', 'Try the tools in a practice chat. Your work saves on this device.', progress.finished);
       if (progress.finished) {
-        app.innerHTML = `<section class="lesson basics-practice">${main}
-          <div class="card">
+        app.innerHTML = `<section class="lesson lesson-adventure basics-practice">${main}
+          <div class="card lesson-complete">
             <h2 tabindex="-1">Lesson complete</h2>
             <p>You practised 20 activities. Next, work on writing better prompts.</p>
             <div class="basics-actions">
@@ -290,22 +309,29 @@
       const chat = activeChat(run);
       const step = progress.step + 1;
       const ready = activity.needs.every(need => run.performed[need]) && (!activity.requiredText || activity.check(run.lastText || ''));
-      app.innerHTML = `<section class="lesson basics-practice">
+      const canLoadExample = activity.needs.includes('send') || run.mode && activity.needs.includes('send-' + run.mode) || editIndex >= 0;
+      app.innerHTML = `<section class="lesson lesson-adventure basics-practice">
         ${main}
-        <p class="basics-intro">Practise right here with sample replies and feedback on what you type and try. Your work saves on this device.</p>
+        <div class="lesson-layout">
+          <div class="lesson-side">
+            <div class="basics-progress">
+              <strong>Activity ${step} of ${activities.length}</strong>
+              <progress aria-label="Current activity" value="${step}" max="${activities.length}"></progress>
+              <div class="lesson-trail" aria-hidden="true">${activities.map((_, index) => `<span class="${index + 1 === step ? 'current' : index + 1 < step ? 'visited' : ''}"></span>`).join('')}</div>
+            </div>
+            <div class="card basics-task">
+              <h2 class="basics-question" tabindex="-1">${activity.title}</h2>
+              <p>${activity.task}</p>
+              <details class="basics-example"><summary>See an example</summary><p>${escape(activity.hint)}</p>
+                ${canLoadExample ? '<button type="button" class="basics-secondary" data-action="use-example">Load example into chat</button>' : ''}
+              </details>
+            </div>
         <details class="basics-shortcuts"><summary>Keyboard shortcuts</summary>
           ${keyboard ? `<p><strong>${keyboard.name}</strong> · <kbd>${searchKeys}</kbd> opens chat search, <kbd>Esc</kbd> closes it, and <kbd>${pasteKeys}</kbd> pastes into the note. In the practice chat, <kbd>${keyboard.enter}</kbd> sends a message and <kbd>${lineBreakKeys}</kbd> starts a new line.</p>` : ''}
           <p>Use the on-screen controls to complete every activity. For example, select Search chats to search or Send to send your message.</p>
         </details>
-        <div class="basics-progress">
-          <strong>Activity ${step} of ${activities.length}</strong>
-          <progress aria-label="Current activity" value="${step}" max="${activities.length}"></progress>
-        </div>
-        <div class="card basics-task">
-          <h2 class="basics-question" tabindex="-1">${activity.title}</h2>
-          <p>${activity.task}</p>
-          <details class="basics-example"><summary>See an example</summary><p>${activity.hint}</p></details>
-        </div>
+          </div>
+          <div class="lesson-workspace">
         <section class="basics-lab" aria-label="Practice chat">
           <div class="lab-toolbar">
             <strong>Practice chat</strong>
@@ -324,7 +350,7 @@
           <div class="lab-messages" aria-label="Conversation">
             ${chat.messages.length ? chat.messages.map((entry, i) => `
               <article class="lab-message lab-${entry.role}">
-                <strong>${entry.role === 'user' ? 'You' : 'Practice reply'}</strong>
+                <strong>${entry.role === 'user' ? 'You' : 'Practice reply'}${entry.role === 'user' ? '' : '<span class="lab-reply-mark" aria-hidden="true">✦</span>'}</strong>
                 <p>${escape(entry.text)}</p>
                 <div class="lab-message-actions">
                   ${entry.role === 'user' ? `<button type="button" class="basics-secondary" data-action="edit" data-index="${i}">Edit</button>`
@@ -362,6 +388,8 @@
           ${progress.step ? '<button type="button" class="basics-secondary" data-action="back">← Previous activity</button>' : ''}
           <button type="button" class="basics-secondary" data-action="check">Get feedback</button>
           ${ready && run.checked ? `<button type="button" data-action="next">${step === activities.length ? 'Finish lesson' : 'Next activity →'}</button>` : ''}
+        </div>
+          </div>
         </div>
       </section>`;
 
@@ -411,6 +439,7 @@
       const run = activeRun();
       const list = app.querySelector('.lab-chat-list');
       if (!list) return;
+      list.hidden = !searchOpen && run.chats.length === 1 && run.chats[0].id === 'initial' && !temporaryChat;
       const term = searchTerm.trim().toLowerCase();
       const chats = run.chats.filter(chat => !searchOpen || !term || [chat.title, ...chat.messages.map(m => m.text)].some(v => v.toLowerCase().includes(term)));
       list.innerHTML = chats.map(chat => `<button type="button" class="basics-secondary" data-action="open" data-id="${escape(chat.id)}" aria-current="${!temporaryChat && run.activeId === chat.id}">${escape(chat.title)}</button>`).join('')
@@ -489,6 +518,8 @@
         render(`[data-action="retry"][data-index="${index}"]`);
       } else if (action === 'copy') {
         copyReply(chat.messages[index].text, run);
+      } else if (action === 'use-example') {
+        loadExample(app.querySelector('#lab-message'), activities[progress.step].hint, app.querySelector('.lab-announcement'));
       } else if (action === 'line-break') {
         const field = app.querySelector('#lab-message');
         if (field.value.length - (field.selectionEnd - field.selectionStart) < maxLength) {
@@ -663,7 +694,7 @@
     ]
   };
 
-  window.mountKiwiLessonPractice = function mountKiwiLessonPractice(container, lessonIndex) {
+  window.mountKiwiLessonPractice = function mountKiwiLessonPractice(container, lessonIndex, example) {
     const key = 'kiwineuron-practice-draft-' + lessonIndex;
     container.innerHTML = `<form>
       <label for="topic-prompt">Your practice prompt</label>
@@ -674,10 +705,14 @@
     const form = container.querySelector('form');
     const input = form.querySelector('textarea');
     const result = form.querySelector('.topic-feedback');
+    const exampleButton = container.parentElement.querySelector('.lesson-load-example');
     try { input.value = localStorage.getItem(key) || ''; } catch {}
     input.addEventListener('input', () => {
       try { localStorage.setItem(key, input.value); } catch {}
     });
+    if (exampleButton) {
+      exampleButton.addEventListener('click', () => loadExample(input, example, result));
+    }
     form.addEventListener('submit', event => {
       event.preventDefault();
       const draft = input.value.trim();
@@ -688,6 +723,58 @@
         : '<p>Your prompt has the main details for this activity. Try adding one example of what a useful answer would look like.</p>';
       result.innerHTML = `<strong>Feedback</strong><p>You wrote <q>${escape(words(draft, 20))}${draft.split(/\s+/).length > 20 ? '…' : ''}</q></p>${note}`;
     });
+  };
+
+  window.mountKiwiTopicLesson = function mountKiwiTopicLesson(app, index, lesson, earned, complete, next) {
+    const [title, , description, example, question, choices, correct] = lesson;
+    const theme = ['fern', 'fern', 'sunrise', 'berry', 'sky', 'gold'][index];
+    app.innerHTML = `<section class="lesson lesson-adventure basics-practice topic-lesson" data-lesson-theme="${theme}">
+      ${lessonBanner(escape(title), escape(description), earned)}
+      <div class="lesson-layout">
+        <section class="card basics-activity" aria-labelledby="practice-title">
+          <h2 id="practice-title">Try it yourself</h2>
+          <p>Write your own prompt and get feedback here.</p>
+          <details class="basics-example">
+            <summary>See an example</summary>
+            <p class="lesson-example-text">${escape(example)}</p>
+            <button type="button" class="basics-secondary lesson-load-example">Load example into practice</button>
+          </details>
+          <div id="lesson-practice"></div>
+        </section>
+        <section class="card lesson-check" aria-labelledby="check-title">
+          <h2 id="check-title">Quick check</h2>
+          <p>${escape(question)}</p>
+          <div class="lesson-options">
+            ${choices.map((option, i) => `<button type="button" class="option" data-i="${i}">
+              <span class="lesson-option-mark" aria-hidden="true">${'ABC'[i]}</span><span>${escape(option)}</span>
+            </button>`).join('')}
+          </div>
+          <p class="lesson-check-feedback" id="feedback" role="status"></p>
+          <button type="button" id="next" hidden>Continue →</button>
+        </section>
+      </div>
+    </section>`;
+    window.mountKiwiLessonPractice(app.querySelector('#lesson-practice'), index, example);
+    const options = [...app.querySelectorAll('.option')];
+    const feedback = app.querySelector('#feedback');
+    const continueButton = app.querySelector('#next');
+    for (const option of options) {
+      option.addEventListener('click', () => {
+        const right = Number(option.dataset.i) === correct;
+        for (const choice of options) choice.removeAttribute('data-result');
+        option.dataset.result = right ? 'correct' : 'try-again';
+        if (!right) {
+          feedback.textContent = 'Try again. Use the example to help you choose.';
+          return;
+        }
+        complete();
+        feedback.textContent = earned ? 'Correct! Lesson complete. You’ve already earned its XP.' : 'Correct! Lesson complete. +100 XP';
+        app.querySelector('.lesson-xp').textContent = '100 XP earned';
+        continueButton.hidden = false;
+        for (const choice of options) choice.disabled = true;
+      });
+    }
+    continueButton.addEventListener('click', next);
   };
 
 })();
