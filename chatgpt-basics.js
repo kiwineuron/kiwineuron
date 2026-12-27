@@ -226,7 +226,7 @@
 
   let keyListener;
   let responseTimer;
-  window.mountChatGPTBasics = function mountChatGPTBasics(app, completeLesson) {
+  window.mountChatGPTBasics = function mountChatGPTBasics(app, completeLesson, earned = false) {
     clearTimeout(responseTimer);
     if (keyListener) window.removeEventListener('keydown', keyListener);
     const progress = loadProgress();
@@ -282,7 +282,7 @@
     }
 
     function render(focusTarget) {
-      const main = lessonBanner('ChatGPT basics', 'Try the tools in a practice chat. Your work saves on this device.', progress.finished);
+      const main = lessonBanner('ChatGPT basics', 'Try the tools in a practice chat. Your work saves on this device.', earned || progress.finished);
       if (progress.finished) {
         app.innerHTML = `<section class="lesson lesson-adventure basics-practice">${main}
           <div class="card lesson-complete">
@@ -551,6 +551,7 @@
         else {
           completeLesson();
           progress.finished = true;
+          earned = true;
         }
         save();
         render('.basics-question');
