@@ -2,8 +2,8 @@ import {createKiwiIntro, kiwiIntroDuration} from './kiwi-intro.js?v=globe-1';
 import {createGlobeRenderer, drawGlobeScene, globeView, projectOnGlobe, radians} from './learner-globe.js?v=day-night-1';
 
 const endpoint = document.querySelector('meta[name="visitor-map-api"]')?.content
-  || new URL('./api/visitors', location.href);
-const storageKey = 'kiwineuron-map-check-in';
+  || new URL('./api/weekly-visits', location.href);
+const visitRecorded = fetch(endpoint, {method: 'POST', keepalive: true, credentials: 'omit'}).catch(() => {});
 const format = new Intl.NumberFormat('en');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const maxZoom = 1.65;
@@ -22,12 +22,12 @@ panel.setAttribute('aria-labelledby', 'visitor-globe-heading');
 panel.innerHTML = `
   <div class="visitor-map-title">
     <h2 id="visitor-globe-heading">Other Kiwis live here</h2>
-    <button type="button" class="visitor-map-tool" aria-label="Close learner globe">×</button>
+    <button type="button" class="visitor-map-tool" aria-label="Close visitor globe">×</button>
   </div>
-  <p class="visitor-map-summary" role="status">Loading learner globe…</p>
+  <p class="visitor-map-summary" role="status">Loading visitor globe…</p>
   <div class="visitor-map-frame">
     <canvas class="visitor-map-canvas" width="720" height="340" tabindex="0"
-      aria-label="Interactive globe showing current daylight and nighttime city lights. Drag or use arrow keys to spin. Use plus or minus to zoom. Select a country marker or use the country list for learner counts."></canvas>
+      aria-label="Interactive globe showing current daylight and nighttime city lights. Drag or use arrow keys to spin. Use plus or minus to zoom. Select a glowing country marker or use the country list for weekly visits."></canvas>
     <div class="visitor-map-tools" role="group" aria-label="Globe controls">
       <button type="button" class="visitor-map-tool" aria-label="Zoom out">−</button>
       <button type="button" class="visitor-map-tool" aria-label="Zoom in">+</button>
@@ -44,18 +44,10 @@ panel.innerHTML = `
     <span>Live day and night · <a href="https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/" target="_blank" rel="noopener noreferrer">City lights: NASA Black Marble</a> · <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a></span>
   </div>
   <details class="visitor-map-countries" hidden>
-    <summary>Learners by country or territory</summary>
+    <summary>Weekly visits by country or territory</summary>
     <ul></ul>
   </details>
-  <form class="visitor-map-form" hidden>
-    <label for="visitor-country">Add your country to the globe</label>
-    <div>
-      <select id="visitor-country" required><option value="">Choose your country or territory</option></select>
-      <button type="submit">Check in</button>
-    </div>
-    <p>Your check-in adds one learner to the public country total.</p>
-    <p role="status"></p>
-  </form>
+  <p class="visitor-map-caption">Each page load adds one visit when we can detect the country. Only country totals are stored.</p>
 `;
 document.body.append(trigger, panel);
 
@@ -66,10 +58,6 @@ const canvas = $('.visitor-map-canvas');
 const introCanvas = $('.visitor-map-cinematic');
 const context = canvas.getContext('2d');
 const countryList = $('.visitor-map-countries');
-const form = $('form');
-const message = $('form [role="status"]');
-const countrySelect = $('select');
-const checkIn = $('button[type="submit"]');
 const zoomOut = $('[aria-label="Zoom out"]');
 const zoomIn = $('[aria-label="Zoom in"]');
 const intro = $('.visitor-map-intro');
@@ -78,6 +66,9 @@ const controls = $('.visitor-map-tools');
 const places = new Map();
 const view = {...globeView};
 const pointers = new Map();
+const pulses = new Map();
+const pulseDuration = 1600;
+const refreshInterval = 30_000;
 let globePromise;
 let renderGlobe;
 let counts = [];
@@ -86,16 +77,20 @@ let introShown = false;
 let introFrame;
 let renderFrame;
 let travelFrame;
-let daylightTimer;
+let refreshTimer;
+let pendingRefresh;
+let displayedWeek;
+let selectedCountry;
 let dragged = false;
 
-function learnerCount(count) {
-  return `${format.format(count)} ${count === 1 ? 'learner' : 'learners'}`;
+function visitCount(count) {
+  return `${format.format(count)} ${count === 1 ? 'visit' : 'visits'} this week`;
 }
 
 function showCountry(country, count) {
+  selectedCountry = country;
   selection.hidden = false;
-  selection.textContent = `${places.get(country).name} · ${learnerCount(count)}`;
+  selection.textContent = `${places.get(country).name} · ${visitCount(count)}`;
 }
 
 function draw() {
@@ -104,27 +99,45 @@ function draw() {
   const centerY = canvas.height / 2;
   drawGlobeScene(context, renderGlobe(view), centerX, centerY, view.radius);
   markers = [];
+  const now = performance.now();
+  for (const [country, time] of pulses) {
+    if (now - time >= pulseDuration) pulses.delete(country);
+  }
   for (const {country, count} of counts) {
     const place = places.get(country);
     const point = projectOnGlobe(place.longitude, place.latitude, view);
     if (point.depth <= .08) continue;
     const x = centerX + point.x * view.radius;
     const y = centerY + point.y * view.radius;
-    const radius = Math.min(12, 4.5 + Math.log2(count + 1));
-    context.globalAlpha = clamp(point.depth * 4, 0, 1);
-    context.beginPath();
-    context.arc(x, y, radius + 4, 0, Math.PI * 2);
-    context.fillStyle = '#d7e9ab60';
-    context.fill();
+    const radius = 4.25;
+    const fade = clamp(point.depth * 4, 0, 1);
+    const glow = context.createRadialGradient(x, y, 1, x, y, 12);
+    glow.addColorStop(0, '#7effdbb0');
+    glow.addColorStop(1, '#7effdb00');
+    context.globalAlpha = fade;
+    context.fillStyle = glow;
+    context.fillRect(x - 12, y - 12, 24, 24);
+    const pulse = pulses.get(country);
+    if (pulse !== undefined && !motion.matches) {
+      const progress = (now - pulse) / pulseDuration;
+      context.globalAlpha = fade * (1 - progress);
+      context.beginPath();
+      context.arc(x, y, 6 + 12 * progress, 0, Math.PI * 2);
+      context.strokeStyle = '#a8ffe6';
+      context.lineWidth = 1.5;
+      context.stroke();
+      context.globalAlpha = fade;
+    }
     context.beginPath();
     context.arc(x, y, radius, 0, Math.PI * 2);
-    context.fillStyle = '#edf4be';
-    context.strokeStyle = '#234e40';
-    context.lineWidth = 1.4;
+    context.fillStyle = '#b9ffea';
+    context.strokeStyle = '#225d55';
+    context.lineWidth = 1.2;
     context.fill();
     context.stroke();
     markers.push({country, count, x, y, radius});
   }
+  if (pulses.size && !motion.matches && intro.hidden && panel.open) queueDraw();
   context.globalAlpha = 1;
   zoomIn.disabled = view.radius >= globeView.radius * maxZoom;
   zoomOut.disabled = view.radius <= globeView.radius;
@@ -211,27 +224,10 @@ async function getGlobe() {
   renderGlobe = createGlobeRenderer(new Path2D(map.path), await lightsReady);
   for (const [code, name, x, y] of map.places) {
     places.set(code, {name, longitude: (x / 2 - 180) * radians, latitude: (85 - y / 2) * radians});
-    countrySelect.add(new Option(name, code));
   }
 }
 
-function showCheckIn() {
-  let checkedIn = false;
-  let progress = [];
-  try {
-    checkedIn = Boolean(localStorage.getItem(storageKey + '-complete'));
-    progress = JSON.parse(localStorage.getItem('kiwi-progress') || '[]');
-  } catch {}
-  const completedLesson = Array.isArray(progress)
-    && progress.some(index => Number.isInteger(index) && index >= 0 && index < lessons.length);
-  form.hidden = !completedLesson && !checkedIn;
-  countrySelect.disabled = checkedIn;
-  checkIn.disabled = checkedIn;
-  if (checkedIn) message.textContent = 'You’re on the globe.';
-  return completedLesson;
-}
-
-function renderCounts(completedLesson) {
+function renderCounts() {
   const list = $('ul');
   list.replaceChildren();
   for (const {country, count} of counts) {
@@ -239,7 +235,7 @@ function renderCounts(completedLesson) {
     const item = document.createElement('li');
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = `${place.name} · ${learnerCount(count)}`;
+    button.textContent = `${place.name} · ${visitCount(count)}`;
     button.addEventListener('click', () => {
       finishIntro();
       moveTo({...place, radius: globeView.radius * 1.32});
@@ -252,87 +248,86 @@ function renderCounts(completedLesson) {
   countryList.hidden = counts.length === 0;
   const total = counts.reduce((sum, {count}) => sum + count, 0);
   summary.textContent = counts.length
-    ? `${learnerCount(total)} from ${counts.length} ${counts.length === 1 ? 'country or territory' : 'countries and territories'}`
-    : completedLesson ? 'You can be the first to check in.' : 'Finish a lesson to check in from your country.';
+    ? `${visitCount(total)} from ${counts.length} ${counts.length === 1 ? 'country or territory' : 'countries and territories'}`
+    : 'No visits recorded this week yet.';
+  if (selectedCountry) {
+    const selected = counts.find(row => row.country === selectedCountry);
+    if (selected) showCountry(selectedCountry, selected.count);
+    else clearSelection();
+  }
   queueDraw();
 }
 
-async function refresh() {
-  const response = await fetch(endpoint, {cache: 'no-store'});
-  if (!response.ok) throw new Error('Could not load learner check-ins');
-  const data = await response.json();
-  counts = data.filter(row => places.has(row.country) && Number.isSafeInteger(row.count) && row.count > 0);
-  renderCounts(showCheckIn());
+function clearSelection() {
+  selectedCountry = undefined;
+  selection.hidden = true;
+  selection.textContent = '';
+}
+
+function refresh() {
+  pendingRefresh ??= (async () => {
+    await visitRecorded;
+    const response = await fetch(endpoint, {cache: 'no-store', credentials: 'omit'});
+    if (!response.ok) throw new Error('Could not load weekly visits');
+    const {weekOf, countries} = await response.json();
+    const nextCounts = countries.filter(row => places.has(row.country) && Number.isSafeInteger(row.count) && row.count > 0);
+    if (displayedWeek === weekOf && !motion.matches) {
+      const previous = new Map(counts.map(({country, count}) => [country, count]));
+      for (const {country, count} of nextCounts) {
+        if (count > (previous.get(country) || 0)) pulses.set(country, performance.now());
+      }
+    } else {
+      pulses.clear();
+    }
+    displayedWeek = weekOf;
+    counts = nextCounts;
+    if (panel.open) renderCounts();
+  })().catch(() => {
+    if (panel.open && !displayedWeek) summary.textContent = 'Weekly visits are unavailable right now.';
+  }).finally(() => {
+    pendingRefresh = undefined;
+  });
+  return pendingRefresh;
 }
 
 trigger.addEventListener('click', async () => {
-  selection.hidden = true;
-  selection.textContent = '';
+  clearSelection();
   panel.showModal();
-  summary.textContent = 'Loading learner globe…';
+  summary.textContent = 'Loading visitor globe…';
   try {
     globePromise ??= getGlobe().catch(error => {globePromise = undefined; throw error;});
     await globePromise;
     if (!panel.open) return;
     draw();
     playIntro();
-    clearInterval(daylightTimer);
-    daylightTimer = setInterval(queueDraw, 60_000);
+    clearInterval(refreshTimer);
+    refreshTimer = setInterval(() => {
+      queueDraw();
+      void refresh();
+    }, refreshInterval);
   } catch {
     summary.textContent = 'The globe is unavailable right now.';
     return;
   }
-  try {
-    await refresh();
-  } catch {
-    form.hidden = true;
-    summary.textContent = 'Learner check-ins are unavailable right now.';
-  }
+  if (displayedWeek) renderCounts();
+  void refresh();
 });
-$('[aria-label="Close learner globe"]').addEventListener('click', () => panel.close());
+$('[aria-label="Close visitor globe"]').addEventListener('click', () => panel.close());
 skip.addEventListener('click', () => finishIntro(true));
 motion.addEventListener('change', () => {
   if (motion.matches) finishIntro(document.activeElement === skip);
 });
 panel.addEventListener('close', () => {
-  clearInterval(daylightTimer);
+  clearInterval(refreshTimer);
   finishIntro();
   cancelAnimationFrame(travelFrame);
   pointers.clear();
   trigger.focus();
 });
 document.addEventListener('visibilitychange', () => {
-  if (panel.open && !document.hidden) queueDraw();
-});
-
-form.addEventListener('submit', async event => {
-  event.preventDefault();
-  checkIn.disabled = true;
-  message.textContent = 'Adding your check-in…';
-  try {
-    let id = localStorage.getItem(storageKey);
-    if (!id) {
-      id = crypto.randomUUID();
-      localStorage.setItem(storageKey, id);
-    }
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({id, country: countrySelect.value})
-    });
-    if (!response.ok) throw new Error('Could not add check-in');
-    localStorage.setItem(storageKey + '-complete', '1');
-    countrySelect.disabled = true;
-    message.textContent = 'You’re on the globe.';
-    try {
-      await refresh();
-    } catch {
-      summary.textContent = 'Your check-in is saved. Reopen the globe to refresh the counts.';
-    }
-  } catch {
-    message.textContent = 'Couldn’t add your check-in. Please try again.';
-    checkIn.disabled = false;
-  }
+  if (!panel.open || document.hidden) return;
+  queueDraw();
+  if (renderGlobe) void refresh();
 });
 
 function manualZoom(factor) {
@@ -342,7 +337,7 @@ function manualZoom(factor) {
 zoomOut.addEventListener('click', () => manualZoom(1 / 1.22));
 zoomIn.addEventListener('click', () => manualZoom(1.22));
 $('[aria-label="Reset globe view"]').addEventListener('click', () => {
-  selection.hidden = true;
+  clearSelection();
   moveTo(globeView);
 });
 canvas.addEventListener('wheel', event => {
@@ -409,6 +404,6 @@ canvas.addEventListener('pointerup', event => {
     }
   }
   if (nearest) showCountry(nearest.country, nearest.count);
-  else selection.hidden = true;
+  else clearSelection();
 });
 canvas.addEventListener('lostpointercapture', event => pointers.delete(event.pointerId));
