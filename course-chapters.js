@@ -172,7 +172,16 @@
   const lessonCount = chapters.reduce((total, chapter) => total + chapter.lessons.length, 0);
   const chapterHref = index => '#chapter-' + (index + 1);
 
-  function catalogue() {
+  // The existing practice is the completion requirement while the full lessons are being built.
+  function isComplete(chapter, completed) {
+    return chapter.practice !== undefined && completed.includes(chapter.practice);
+  }
+
+  function progress(completed) {
+    return chapters.filter(chapter => isComplete(chapter, completed)).length;
+  }
+
+  function catalogue(completed) {
     return `<section class="course-catalogue" aria-labelledby="course-title">
       <div class="course-header">
         <h2 id="course-title">Course chapters</h2>
@@ -185,7 +194,7 @@
             <span class="course-order">Chapter ${index + 1}</span>
             <h3>${chapter.title}</h3>
             <p>${chapter.description}</p>
-            <span class="course-card-foot">${chapter.practice === undefined ? 'Outline' : 'Outline + practice'} <span aria-hidden="true">→</span></span>
+            <span class="course-card-foot">${isComplete(chapter, completed) ? 'Complete' : chapter.practice === undefined ? 'Outline' : 'Outline + practice'} <span aria-hidden="true">→</span></span>
           </a>
         </li>`).join('')}
       </ol>
@@ -204,8 +213,8 @@
       <p class="course-time">${chapter.lessons.length} planned lessons · about 15 minutes</p>
       ${index === count - 1 ? '<p>Use a sample connection for practice. Apps in ChatGPT can have different plan, region, and provider requirements.</p>' : ''}
       ${practice ? `<div class="course-practice">
-        <div><strong>Available practice</strong><p>${practice[0]}</p></div>
-        <a class="course-button" href="#lesson-${chapter.practice}">${completed.includes(chapter.practice) ? 'Review practice' : 'Start practice'} →</a>
+        <div><strong>${isComplete(chapter, completed) ? 'Chapter complete' : 'Available practice'}</strong><p>${practice[0]}</p></div>
+        <a class="course-button" href="#lesson-${chapter.practice}">${isComplete(chapter, completed) ? 'Review practice' : 'Start practice'} →</a>
       </div>` : ''}
       <div class="course-outline">
         <h2>Planned lessons</h2>
@@ -218,5 +227,5 @@
     </section>`;
   }
 
-  window.kiwiCourse = {catalogue, chapterPage, count};
+  window.kiwiCourse = {catalogue, chapterPage, count, progress};
 })();

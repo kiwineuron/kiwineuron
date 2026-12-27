@@ -43,26 +43,71 @@
 }
 .kiwi-progress__path {
   position: absolute;
-  inset: 0 .2rem 28%;
+  inset: 0 .12rem 28%;
 }
 .kiwi-progress__walker {
   position: absolute;
   bottom: 0;
   left: 0;
   width: min(100%, var(--kiwi-width));
-  animation: kiwi-progress-stroll var(--stroll-time) ease-in-out infinite;
+  animation: kiwi-progress-stroll var(--stroll-time) linear var(--stroll-offset, 0s) infinite;
 }
 .kiwi-progress__walker svg {
   display: block;
   width: 100%;
   height: auto;
   filter: drop-shadow(0 1px 1px #19351e54);
-  animation: kiwi-progress-turn var(--stroll-time) steps(1, end) infinite;
+  animation: kiwi-progress-turn var(--stroll-time) steps(1, end) var(--stroll-offset, 0s) infinite;
 }
 .kiwi-progress__walker svg > g {
   transform-box: fill-box;
   transform-origin: center bottom;
   animation: kiwi-progress-step .36s ease-in-out infinite;
+}
+.kiwi-progress__feed,
+.kiwi-progress__feed:hover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: crosshair;
+}
+.kiwi-progress__feed:focus-visible { outline-offset: -4px; }
+.kiwi-progress__berry {
+  position: absolute;
+  left: 0;
+  bottom: -.3rem;
+  width: min(.65rem, 100%);
+  aspect-ratio: 1;
+  border-radius: .2rem .4rem .35rem .35rem;
+  transform: translateX(-50%) rotate(-12deg);
+  background: radial-gradient(circle at 32% 24%, #ffcc9d, #e94f39 43%, #942e38 82%);
+  box-shadow: 0 1px 2px #2d3e2b99;
+}
+.kiwi-progress__berry::before {
+  content: "";
+  position: absolute;
+  left: 46%;
+  top: -24%;
+  width: 65%;
+  height: 35%;
+  border-radius: 100% 0;
+  background: #325f39;
+}
+.kiwi-progress__walker.is-feeding,
+.kiwi-progress__walker.is-feeding svg { animation: none; }
+.kiwi-progress__walker.is-feeding svg { transform: scaleX(var(--kiwi-facing, 1)); }
+.kiwi-progress__walker.is-feeding svg > g { animation-duration: .17s; }
+.kiwi-progress__walker.is-eating svg > g { animation: none; }
+.kiwi-progress__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 @keyframes kiwi-progress-stroll {
   0%, 100% { left: 0; }
@@ -86,20 +131,27 @@
 <link rel="stylesheet" href="./course-chapters.css?v=1">
 <header><a class="brand" href="#home" style="text-decoration:none">KiwiNeuron</a><nav><a href="#home">Home</a><a href="#learn">Chapters</a><span class="pill" id="xp">0 XP</span></nav></header><main id="app"></main><footer>KiwiNeuron · Independent AI education. Not affiliated with OpenAI. Progress is stored on this device.</footer>
 <script src="./chatgpt-basics.js?v=2"></script>
-<script src="./course-chapters.js?v=1"></script>
+<script src="./course-chapters.js?v=2"></script>
+<script src="./kiwi-feed.js?v=1"></script>
 <script>
 const lessons=[['ChatGPT basics','Practise ChatGPT tools and shortcuts in 20 activities on KiwiNeuron.'],['Writing better prompts','Get useful answers with clear instructions.','Give a goal, context, constraints and desired format. Refine the answer with follow-up instructions.','Plan a three-day trip to Wellington for a student on a NZ$300 budget. Use a daily table.','What improves a prompt?',['A clear goal and constraints','Making it vague','Never asking follow-up questions'],0],['Everyday productivity','Use AI to organize your day.','Ask for a realistic plan, provide your priorities and review the result yourself. Avoid sharing confidential information.','Create a weekly study schedule with two hours available each weekday.','What should you provide?',['Your passwords','Your available time and priorities','Private records of strangers'],1],['Creating images','Turn a visual idea into a useful brief.','Where image creation is available, describe the subject, composition, style and intended use. Check the output for errors.','Create a minimal illustration of a kiwi bird reading a book, with a cream background.','What helps specify an image?',['Composition and style','Only the word image','A bank password'],0],['Research and verification','Check claims before relying on them.','Ask for sources when browsing is available. Open the original sources and check dates and claims.','Compare two approaches to saving household energy and identify reliable sources.','What should you do with citations?',['Assume they are correct','Ignore them','Open and verify them'],2],['Working with documents','Summarize and improve written material.','Where uploads are supported, provide a document you have permission to share and specify the output you want.','Summarize this document into five key points and flag uncertainties.','What should you upload?',['Anything confidential','Only material you have permission to share','Other people’s passwords'],1]];
 let done=[];try{done=JSON.parse(localStorage.getItem('kiwi-progress')||'[]');if(!Array.isArray(done))done=[]}catch{};const app=document.querySelector('#app');const kiwi=`<svg viewBox="0 0 260 210" role="img" aria-label="Friendly illustrated kiwi bird"><ellipse cx="130" cy="191" rx="80" ry="9" fill="#c5d2b4"/><path d="M105 161l-9 26m44-26 8 26" stroke="#a97b48" stroke-width="9" stroke-linecap="round"/><path d="M82 187h29m24 0h29" stroke="#a97b48" stroke-width="7" stroke-linecap="round"/><ellipse cx="121" cy="119" rx="68" ry="57" fill="#8e6a49"/><ellipse cx="153" cy="76" rx="43" ry="42" fill="#a68059"/><path d="M185 83Q224 90 247 113Q210 103 181 97" fill="#d3a363"/><circle cx="171" cy="72" r="6" fill="#172c25"/><circle cx="173" cy="70" r="2" fill="white"/><path d="M119 75Q112 23 153 25Q191 25 195 62" fill="none" stroke="#28563d" stroke-width="10"/><rect x="111" y="57" width="19" height="37" rx="9" fill="#42734b"/><path d="M82 123q22 25 49 4" fill="none" stroke="#765437" stroke-width="4" stroke-linecap="round"/></svg>`;
 function renderKiwiProgress(done, total) {
   const growth = done / total * 100;
   const bird = kiwi.replace('><ellipse', '><g><ellipse').replace('</svg>', '</g></svg>');
-  return `<div class="kiwi-progress" role="progressbar" aria-label="Lesson progress"
-    aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}">
-    ${done > 0 ? `<div class="kiwi-progress__grown" style="--growth:${growth}%;--stroll-time:${4 + done * 2.25}s" aria-hidden="true">
-      <div class="kiwi-progress__grass"></div>
-      <div class="kiwi-progress__path"><div class="kiwi-progress__walker">${bird}</div></div>
+  return `<progress class="kiwi-progress__sr-only" aria-label="Chapter progress" value="${done}" max="${total}"></progress>
+  <div class="kiwi-progress">
+    ${done > 0 ? `<div class="kiwi-progress__grown" style="--growth:${growth}%;--stroll-time:${4 + done * 2.25}s">
+      <div class="kiwi-progress__grass" aria-hidden="true"></div>
+      <div class="kiwi-progress__path" aria-hidden="true">
+        <span class="kiwi-progress__berry" hidden></span>
+        <div class="kiwi-progress__walker">${bird}</div>
+      </div>
+      <button class="kiwi-progress__feed" type="button" aria-label="Drop a berry for the kiwi"></button>
     </div>` : ''}
-  </div>`;
+  </div>
+  ${done > 0 ? '<p class="course-progress-note">Tap or click the grass to drop a berry for your kiwi.</p><span class="kiwi-progress__sr-only" role="status" data-kiwi-feed-status></span>' : ''}
+  <p class="course-progress-note">Finish a chapter’s available practice to grow the grass. Chapters with outlines only will count once their lessons are available.</p>`;
 }
 function completeLesson(n){if(!done.includes(n)){done.push(n);try{localStorage.setItem('kiwi-progress',JSON.stringify(done))}catch{}}document.querySelector('#xp').textContent=done.length*100+' XP';}
 function render(){document.querySelector('#xp').textContent=done.length*100+' XP';let route=location.hash.slice(1)||'home';
@@ -119,6 +171,6 @@ if(n===0){
   }
   return;
 }
-let l=lessons[n];app.innerHTML=`<section class="lesson"><a href="#learn">← All lessons</a><p class="eyebrow">LESSON ${n+1} OF ${lessons.length}</p><h1 style="font-size:42px">${l[0]}</h1><p>${l[2]}</p><div class="card basics-practice basics-activity"><h2>Try it yourself</h2><p>Write your own prompt and get feedback here.</p><details class="basics-example"><summary>See an example</summary><div class="prompt">${l[3]}</div></details><div id="lesson-practice"></div></div><h2>Quick check</h2><p>${l[4]}</p>${l[5].map((o,i)=>`<button class="option" data-i="${i}">${o}</button>`).join('')}<p id="feedback" role="status"></p><button id="next" hidden>Continue →</button></section>`;window.mountKiwiLessonPractice?.(document.querySelector('#lesson-practice'),n);document.querySelectorAll('.option').forEach(b=>b.onclick=()=>{if(Number(b.dataset.i)===l[6]){completeLesson(n);document.querySelector('#feedback').textContent='Correct! Great work. Lesson complete.';document.querySelector('#next').hidden=false;document.querySelectorAll('.option').forEach(x=>x.disabled=true)}else{document.querySelector('#feedback').textContent='Not quite. Review the explanation and try again.'}});document.querySelector('#next').onclick=()=>location.hash=n+1<lessons.length?'lesson-'+(n+1):'learn';return}let cards=lessons.map((l,i)=>`<article class="card"><p class="eyebrow">LESSON ${i+1} · ${done.includes(i)?'COMPLETE':'100 XP'}</p><h2>${l[0]}</h2><p class="muted">${l[1]}</p><button onclick="location.hash='lesson-${i}'">${done.includes(i)?'Review':'Start lesson'} →</button></article>`).join('');const chapterMarkup=window.kiwiCourse?.catalogue()||`<h2>Explore lessons</h2><div class="grid">${cards}</div>`;app.innerHTML=(route==='home'?`<section class="hero course-hero"><div><h1>Learn ChatGPT by doing</h1><p>Build confidence with 10 short chapters on ChatGPT Free, from your first conversation to everyday and professional workflows.</p><button onclick="location.hash='learn'">Explore chapters →</button></div><div class="mascot">${kiwi}<p>I'm your little guide to the world of AI.</p></div></section>`:'<h1 style="font-size:42px">Your learning journey</h1>')+`<section class="card"><h2>Your progress</h2><p>${done.length} of ${lessons.length} lessons completed</p>${renderKiwiProgress(done.length, lessons.length)}<p class="course-progress-note">Progress tracks the practice lessons available now.</p></section>`+chapterMarkup}window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});render();</script>
+let l=lessons[n];app.innerHTML=`<section class="lesson"><a href="#learn">← All lessons</a><p class="eyebrow">LESSON ${n+1} OF ${lessons.length}</p><h1 style="font-size:42px">${l[0]}</h1><p>${l[2]}</p><div class="card basics-practice basics-activity"><h2>Try it yourself</h2><p>Write your own prompt and get feedback here.</p><details class="basics-example"><summary>See an example</summary><div class="prompt">${l[3]}</div></details><div id="lesson-practice"></div></div><h2>Quick check</h2><p>${l[4]}</p>${l[5].map((o,i)=>`<button class="option" data-i="${i}">${o}</button>`).join('')}<p id="feedback" role="status"></p><button id="next" hidden>Continue →</button></section>`;window.mountKiwiLessonPractice?.(document.querySelector('#lesson-practice'),n);document.querySelectorAll('.option').forEach(b=>b.onclick=()=>{if(Number(b.dataset.i)===l[6]){completeLesson(n);document.querySelector('#feedback').textContent='Correct! Great work. Lesson complete.';document.querySelector('#next').hidden=false;document.querySelectorAll('.option').forEach(x=>x.disabled=true)}else{document.querySelector('#feedback').textContent='Not quite. Review the explanation and try again.'}});document.querySelector('#next').onclick=()=>location.hash=n+1<lessons.length?'lesson-'+(n+1):'learn';return}let cards=lessons.map((l,i)=>`<article class="card"><p class="eyebrow">LESSON ${i+1} · ${done.includes(i)?'COMPLETE':'100 XP'}</p><h2>${l[0]}</h2><p class="muted">${l[1]}</p><button onclick="location.hash='lesson-${i}'">${done.includes(i)?'Review':'Start lesson'} →</button></article>`).join('');const chapterCount=window.kiwiCourse?.count??10;const chaptersDone=window.kiwiCourse?.progress(done)??0;const chapterMarkup=window.kiwiCourse?.catalogue(done)||`<h2>Explore lessons</h2><div class="grid">${cards}</div>`;app.innerHTML=(route==='home'?`<section class="hero course-hero"><div><h1>Learn ChatGPT by doing</h1><p>Build confidence with 10 short chapters on ChatGPT Free, from your first conversation to everyday and professional workflows.</p><button onclick="location.hash='learn'">Explore chapters →</button></div><div class="mascot">${kiwi}<p>I'm your little guide to the world of AI.</p></div></section>`:'<h1 style="font-size:42px">Your learning journey</h1>')+`<section class="card"><h2>Your progress</h2><p>${chaptersDone} of ${chapterCount} chapters completed</p>${renderKiwiProgress(chaptersDone, chapterCount)}</section>`+chapterMarkup;window.mountKiwiFeed?.(app)}window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});render();</script>
 <script type="module" src="./visitor-map.js?v=globe-2"></script>
 </html>
