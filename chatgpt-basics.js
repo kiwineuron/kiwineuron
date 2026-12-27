@@ -1,144 +1,210 @@
 (() => {
   const activities = [
     {
-      title: 'How do you send your first message?',
-      task: 'Open ChatGPT in another tab. Type a question in your own words, then copy or retype it into ChatGPT’s message box and send it. Use a harmless topic you are curious about.',
-      example: 'Why do some leaves change colour in autumn?'
+      title: 'Send your first message', task: 'Ask a question about an everyday topic and send it in the practice chat.',
+      hint: 'Why do leaves change colour in autumn?', feature: 'Send', needs: ['send'],
+      check: text => /\b(why|what|how|when|where|can|could|does|is)\b/i.test(text),
+      tip: 'Start with a question word like “why” or “how”, then name the thing you’re asking about.'
     },
     {
-      title: 'How do you ask a follow-up?',
-      task: 'Stay in the same chat. Ask a question that refers to the reply you just got. Try using “that” or “it” instead of repeating your full topic.',
-      example: 'What causes that to happen?'
+      title: 'Ask a follow-up in the same chat', task: 'Read the reply about leaves. Ask a second question about something in that reply.',
+      hint: 'What happens to the green pigment when it gets colder?', feature: 'Conversation context', needs: ['send'],
+      seed: 'leaves', check: text => /\b(leaves?|pigments?|green|colour|color|autumn|that|it|earlier)\b/i.test(text),
+      tip: 'Point to a detail in the reply, such as the green pigment. That makes it clearer what you want to explore.'
     },
     {
-      title: 'What do you do when a word is unfamiliar?',
-      task: 'Choose a word or phrase from the reply. Ask ChatGPT to explain what it means in this conversation.',
-      example: 'What does “pigment” mean here?'
+      title: 'Ask for a simpler explanation', task: 'Ask the chat to explain the idea in plain language.',
+      hint: 'Can you explain chlorophyll in simple words for a beginner?', feature: 'Follow-up', needs: ['send'],
+      seed: 'leaves', check: text => /\b(simple|simpler|plain|beginner|easy|everyday|jargon)\b/i.test(text),
+      tip: 'Say what “easier” means to you. Try “Use simple words for a beginner”.'
     },
     {
-      title: 'How do you ask to see an example?',
-      task: 'Ask for one everyday example of the idea you’re exploring. Compare the example with the earlier explanation.',
-      example: 'Can you give me one example I might notice on a walk?'
+      title: 'Ask for one example', task: 'Ask for an example you could see on a walk or at home.',
+      hint: 'Give me one example of an autumn colour I might see on a walk.', feature: 'Follow-up', needs: ['send'],
+      seed: 'leaves', check: text => /\b(example|show|instance|imagine)\b/i.test(text),
+      tip: 'Name the kind of example you want, such as something you could notice on a walk.'
     },
     {
-      title: 'How can ChatGPT ask you a question?',
-      task: 'Ask ChatGPT to ask you one friendly question about your topic. When it replies, answer its question in the same chat and see how the conversation changes.',
-      example: 'Ask me one question about what I find interesting about plants.'
+      title: 'Choose how the answer looks', task: 'Ask for a short answer in a list or table.',
+      hint: 'List three things plants need in bullet points.', feature: 'Response format', needs: ['send'],
+      check: text => /\b(bullets?|list|table|points|numbered)\b/i.test(text),
+      tip: 'Name the format you want and give it a length, such as “three bullet points”.'
     },
     {
-      title: 'How do you correct a misunderstanding?',
-      task: 'Change or correct a detail from your current conversation. Send the correction as a new message and see which part of the response changes.',
-      example: 'I meant leaves on indoor plants. Can you explain from there?'
+      title: 'Correct a misunderstanding', task: 'The reply assumes you meant outdoor plants. Send a message that corrects it.',
+      hint: 'I meant an indoor plant. Can you explain it for a pot by a window?', feature: 'Conversation context', needs: ['send'],
+      seed: 'leaves', check: text => /\b(meant|instead|actually|correction|indoor)\b/i.test(text),
+      tip: 'State the revised detail directly so the chat knows what to change.'
     },
     {
-      title: 'How do you get another response?',
-      task: 'Ask for another version of an earlier reply. If you see a Retry or similar action under a response, you can try that as well and compare the two versions.',
-      example: 'Can you explain the same thing in a different way?'
+      title: 'Edit a message you already sent', task: 'Use Edit on the message in the chat. Change it into a more specific question and save the edit.',
+      hint: 'Why do green leaves on indoor plants sometimes turn yellow?', feature: 'Edit message', needs: ['edit'],
+      seed: 'leaves', check: text => /\b(indoor|yellow|houseplants?|window|autumn|winter|when|sometimes)\b/i.test(text),
+      tip: 'Add one detail that narrows the question. The practice reply updates after you save the edit.'
     },
     {
-      title: 'How do you edit something you sent?',
-      task: 'Write a replacement for one of your earlier messages. Look for an Edit action on the message you sent and use it if available. If you can’t find it, send your replacement as a new message.',
-      example: 'Why do some trees keep their leaves in winter?'
+      title: 'Try another reply', task: 'Use Retry on the sample reply. Compare the two versions, then write one thing that changed in the practice note.',
+      hint: 'The second reply used a shorter explanation.', feature: 'Retry reply', needs: ['retry', 'note'],
+      seed: 'leaves', note: true, check: text => /\b(shorter|longer|example|detail|simpler|second|word|different|clearer)\b/i.test(text),
+      tip: 'Name one visible difference, such as wording, length, or an example.'
     },
     {
-      title: 'How do you keep just part of a reply?',
-      task: 'Select a sentence from a reply or use its Copy action if you want the whole response. Paste one useful sentence into the practice box below.',
-      example: 'Paste a sentence you’d want to remember.',
-      note: true
+      title: 'Keep a useful reply', task: 'Use Copy on a sample reply. Paste one sentence or a short excerpt into the practice note.',
+      hint: 'Copy the reply, then paste the part you want to keep.', feature: 'Copy reply', needs: ['copy', 'note'],
+      seed: 'leaves', note: true, check: text => /\b(leaf|leaves|pigment|plant|chlorophyll|colour|color)\b/i.test(text),
+      tip: 'Paste a specific sentence you would keep. That gives you something useful to refer back to.'
     },
     {
-      title: 'How do you start a fresh conversation?',
-      task: 'Choose New chat in ChatGPT. Send a question on a different topic and notice where the new conversation appears.',
-      example: 'Why do some bread recipes ask you to let the dough rest?'
+      title: 'Start a fresh conversation', task: 'Select New chat, then send a question on a different topic.',
+      hint: 'Why does bread dough need time to rise?', feature: 'New chat', needs: ['new', 'send-new'],
+      seed: 'leaves', check: text => !/\b(leaf|leaves|chlorophyll|pigment)\b/i.test(text),
+      tip: 'Try a genuinely new topic so you can see how a fresh conversation starts.'
     },
     {
-      title: 'How do you go back to your first chat?',
-      task: 'Open your first conversation from the sidebar if it’s available, or switch to its tab if you kept it open. Ask one more question about the original topic. You can practise with the current chat if your earlier one is unavailable.',
-      example: 'What detail about this topic surprised you most?'
+      title: 'Open an earlier conversation', task: 'Find Autumn leaves in the chat list and open it. Ask one new question in that conversation.',
+      hint: 'Can you remind me what makes the green colour fade?', feature: 'Chat history', needs: ['open-leaves', 'send-leaves'],
+      seed: 'history', check: text => /\b(leaves?|green|pigments?|colour|color|that|autumn)\b/i.test(text),
+      tip: 'Pick up something already discussed in that chat so you can practise continuing a thread.'
     },
     {
-      title: 'How do you give a conversation a useful name?',
-      task: 'Think of a short title that would help you recognise one of your practice chats later. Look for a Rename action in the chat’s menu if available.',
-      example: 'Autumn leaves practice',
-      note: true,
-      label: 'Your chat title'
+      title: 'Rename a chat', task: 'Use Rename on the current chat. Give it a short title that will be easy to find later.',
+      hint: 'Autumn leaf colours', feature: 'Rename chat', needs: ['rename'],
+      seed: 'leaves', check: text => text.trim().split(/\s+/).length >= 2 && text.length <= 36,
+      tip: 'Choose a short title with two or three words you’re likely to remember.'
     },
     {
-      title: 'How do you find an old conversation?',
-      task: 'Pick a distinctive word from one of the chats you started. Enter it in ChatGPT’s sidebar Search if available and open a matching conversation. If Search is unavailable, practise choosing a useful search word and revisit a chat from the sidebar or an open tab.',
-      example: 'dough',
-      note: true,
-      label: 'Your search word',
-      help: 'https://help.openai.com/en/articles/10056348-finding-your-chats-projects-and-files-in-chatgpt'
+      title: 'Search chat history with a shortcut', task: 'Use Ctrl + K on Windows or Command + K on Mac to open Search. On a touch device, use Search chats. Search for bread or dough and open the matching chat.',
+      hint: 'dough', feature: 'Ctrl / Command + K', needs: ['search-bread'],
+      seed: 'history', check: text => /\b(bread|dough|baking)\b/i.test(text),
+      tip: 'Use a distinctive word from the chat title or messages. The shortcut opens history search on the ChatGPT website for signed-in users.'
     },
     {
-      title: 'What would you check before sharing a chat?',
-      task: 'Choose a practice chat that only contains fictional or public information. Look for Share if available. Type one thing you would check before sharing the conversation with anyone. You can leave the chat unshared.',
-      example: 'I’d check all the messages for names and personal details.',
-      note: true,
-      help: 'https://help.openai.com/en/articles/7925741-chatgpt-shared-links-faq'
+      title: 'Add a line break without sending', task: 'Write a two-line message. Try Shift + Enter for the line break on a keyboard, or use the Return key on a touch keyboard. Then select Send.',
+      hint: 'Topic: Indoor plants.\nQuestion: Which ones suit a sunny window?', feature: 'Shift + Enter', needs: ['send'],
+      check: text => /\n\s*\S/.test(text), requiredText: true,
+      tip: 'Put the topic on one line and your question on the next. In this practice chat, Enter sends and Shift + Enter adds a line break.'
     },
     {
-      title: 'How do you turn speech into a typed message?',
-      task: 'Draft a short question. If your ChatGPT message box has a Dictate microphone, say the question, read the transcribed text and edit it before sending. You can type the same question if dictation is unavailable.',
-      example: 'Why does my mug feel warmer than the room? Use a simple example.',
-      help: 'https://help.openai.com/en/articles/12168547-voice-dictation-faq'
+      title: 'Stop a response', task: 'Send a practice message and use Stop while the reply is being written. The lab waits several seconds so you have time to try it.',
+      hint: 'Tell me about how houseplants grow.', feature: 'Stop response', needs: ['send', 'stop'],
+      check: text => text.trim().split(/\s+/).length >= 4,
+      tip: 'Try an open question with enough detail to start a response, then watch for Stop.'
     },
     {
-      title: 'What is a voice conversation like?',
-      task: 'Write an opening line for a short conversation. If Start Voice is available and you’re comfortable using your microphone, say your opening line and ask a follow-up aloud. You can try the same exchange in text.',
-      example: 'Let’s practise saying hello in Italian. Can you say it first?',
-      help: 'https://help.openai.com/en/articles/20001274-chatgpt-voice'
+      title: 'Try the Search tool', task: 'Open Tools and choose Search. Ask a question that could benefit from up-to-date information. The practice reply shows what to look for in a sourced answer.',
+      hint: 'What’s the current opening time for the Wellington Botanic Garden?', feature: 'Search tool', needs: ['tool-search', 'send-search'],
+      check: text => /\b(current|today|latest|now|open|opening|recent|this week|this year)\b/i.test(text),
+      tip: 'Say which place or date you care about. When using real search results, open the original source to check the details.'
     },
     {
-      title: 'Where would you add a photo or file?',
-      task: 'Look for the plus button or attachment options beside the message box. Type an example of a harmless file or photo you could use for practice later. You can finish this activity by exploring the menu.',
-      example: 'A photo of a drawing I made.',
-      note: true,
-      help: 'https://help.openai.com/en/articles/8555545-uploading-files-audio-and-videos-to-chatgpt'
+      title: 'Ask about an attached file', task: 'Open Tools and choose Sample file. Send a question about the attached practice notes.',
+      hint: 'What actions and due dates are in these meeting notes?', feature: 'File attachment', needs: ['tool-file', 'send-file'],
+      check: text => /\b(notes?|file|document|action|actions|due|summary|summaris[ez]e)\b/i.test(text),
+      tip: 'Tell the chat what to look for in the file, such as actions or due dates.'
     },
     {
-      title: 'What other tools are available to you?',
-      task: 'Look around the message box or open the tools menu if shown. Pick one option you see, such as Search or Images, and write what you would like to try with it in a later lesson. If you only see text chat, write a question you could ask there.',
-      example: 'I’d like to try Search when I need up-to-date information.',
-      note: true
+      title: 'Try an image request', task: 'Open Tools and choose Images. Describe one thing you want to see. This activity practises choosing the tool and entering a request.',
+      hint: 'Create an illustration of a kiwi in a fern clearing.', feature: 'Images tool', needs: ['tool-images', 'send-images'],
+      check: text => /\b(image|illustration|draw|picture|photo|create|illustrate)\b/i.test(text),
+      tip: 'Start by naming what you want to see. You’ll practise refining images in the dedicated images lesson.'
     },
     {
-      title: 'Where would you start a Temporary Chat?',
-      task: 'Open a new chat and look for Temporary Chat if offered. Type a harmless practice message below and send it there if you want to try the feature. A regular chat is fine if the option isn’t available.',
-      example: 'Tell me a short riddle about a bicycle.',
-      help: 'https://help.openai.com/en/articles/8914046-temporary-chat-in-chatgpt'
+      title: 'Try a Temporary Chat', task: 'Choose Temporary chat and send a harmless practice question. Return to a saved chat to see how it differs from a chat that stays in the list.',
+      hint: 'Tell me a riddle about a bicycle.', feature: 'Temporary Chat', needs: ['temporary', 'send-temporary', 'leave-temporary'],
+      seed: 'leaves', check: text => text.trim().split(/\s+/).length >= 4,
+      tip: 'Use a fictional or everyday topic. Check the Temporary label before sending, then return to your saved chat.'
     },
     {
-      title: 'Can you start and steer a chat on your own?',
-      task: 'Choose a fresh topic. Write your opening question and the follow-up you might send. Try the opening in ChatGPT, read the reply, then adjust your follow-up before sending it. Save both messages below before finishing.',
-      example: 'First: Why do cyclists change gears? Follow-up: What would I change when going uphill?'
+      title: 'Put the basics together', task: 'Start a new chat, send a question on any everyday topic, then send a follow-up in that same conversation.',
+      hint: 'Why do cyclists change gears? Follow-up: Which gear helps on a hill?', feature: 'New chat and follow-up', needs: ['new', 'follow-up'],
+      check: text => /\b(why|what|how|when|where|can|could|tell|explain|show)\b/i.test(text),
+      tip: 'Refer to something from your first message or reply so the follow-up moves the conversation forward.'
     }
   ];
 
-  const storageKey = 'kiwineuron-chatgpt-basics-v1';
-  const maxLength = 1500;
+  const storageKey = 'kiwineuron-chatgpt-lab-v2';
+  const maxLength = 900;
+  const sampleNotes = 'Meeting notes\nSam will update the opening-hours page by Friday.\nAri will check the quote template on Tuesday.\nThe team will confirm the new logo next week.';
+  const sampleReply = 'Leaves look green because they contain chlorophyll. In autumn, some plants make less chlorophyll, so other colours become easier to see.';
+  const eventNames = {
+    send: 'Send a message in the practice chat.',
+    edit: 'Choose Edit on the existing message and save a change.',
+    retry: 'Select Retry under the sample reply.',
+    copy: 'Select Copy under the sample reply.',
+    note: 'Write and save a practice note.',
+    new: 'Select New chat.',
+    'send-new': 'Send a message after opening a new chat.',
+    'send-leaves': 'Send a follow-up inside the Autumn leaves chat.',
+    'open-leaves': 'Open Autumn leaves from the chat list.',
+    rename: 'Choose Rename, type a different title, and save it.',
+    'search-bread': 'Open Bread practice from the search results.',
+    stop: 'Select Stop while the sample reply is being written.',
+    'tool-search': 'Choose Search from Tools.',
+    'send-search': 'Send a message with Search selected.',
+    'tool-file': 'Choose Sample file from Tools.',
+    'send-file': 'Send a question with the sample file attached.',
+    'tool-images': 'Choose Images from Tools.',
+    'send-images': 'Send your description with Images selected.',
+    temporary: 'Open a Temporary chat.',
+    'send-temporary': 'Send a message in the Temporary chat.',
+    'leave-temporary': 'Open a saved chat after you’ve tried the Temporary chat.',
+    'follow-up': 'Send two messages in the same new chat.'
+  };
 
-  function loadProgress() {
-    let saved;
-    try {
-      saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
-    } catch {}
-    const drafts = activities.map((_, i) => typeof saved?.drafts?.[i] === 'string'
-      ? saved.drafts[i].slice(0, maxLength) : '');
-    const requested = Number.isInteger(saved?.step) ? saved.step : 0;
-    const missing = drafts.findIndex(draft => !draft.trim());
-    const lastAllowed = missing === -1 ? activities.length - 1 : missing;
-    return {
-      drafts,
-      step: Math.min(Math.max(requested, 0), lastAllowed),
-      finished: saved?.finished === true && missing === -1
-    };
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+  const words = (value, count) => value.trim().split(/\s+/).slice(0, count).join(' ');
+  const message = (role, text) => ({role, text});
+
+  function makeRun(activity) {
+    const leaves = {id: 'leaves', title: 'Autumn leaves', messages: [message('user','Why do leaves change colour in autumn?'), message('assistant',sampleReply)]};
+    const bread = {id: 'bread', title: 'Bread practice', messages: [message('user','Why does dough rise?'), message('assistant','Yeast makes small bubbles of gas in the dough, which make it expand.')]};
+    const chats = activity.seed === 'history' ? [bread, leaves] : activity.seed === 'leaves' ? [leaves]
+      : [{id: 'initial', title: 'Practice chat', messages: []}];
+    return {chats, activeId: chats[0].id, performed: {}, draft: '', note: '', mode: '', checked: false};
   }
 
+  function loadProgress() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+      if (saved && Number.isInteger(saved.step) && saved.step >= 0 && saved.step < activities.length && Array.isArray(saved.runs)) {
+        return saved;
+      }
+    } catch {}
+    return {step: 0, runs: [], finished: false};
+  }
+
+  function sampleAnswer(run, text, alternate = false) {
+    if (run.mode === 'file') return 'From the sample notes: Sam will update the opening-hours page by Friday. Ari will check the quote template on Tuesday. The logo still needs confirmation.';
+    if (run.mode === 'search') return 'Sample search response: opening hours and other time-sensitive details can change. In ChatGPT Search, look for a source link, open the official page and check when it was updated.';
+    if (run.mode === 'images') return `Sample image brief: “${words(text, 18)}”. In the dedicated images lesson, you’ll build on a brief like this by specifying style and composition.`;
+    if (/\b(simple|simpler|plain|beginner|jargon)\b/i.test(text)) return 'In simple words: the green colour in some leaves fades, so yellows and oranges are easier to see.';
+    if (/\b(table)\b/i.test(text)) return 'What a plant needs   Why it helps\nLight                         Helps the plant make food\nWater                        Helps carry nutrients\nSpace                        Gives roots room to grow';
+    if (/\b(bullets?|list|points)\b/i.test(text)) return '• Light helps a plant make food.\n• Water helps carry nutrients.\n• Space gives the roots room to grow.';
+    if (/\b(example|instance)\b/i.test(text)) return 'A common example is a deciduous tree with leaves that turn yellow as the weather cools.';
+    if (/\b(indoor|houseplants?|window|yellow)\b/i.test(text)) return 'For an indoor plant, yellowing leaves can have several causes. One useful detail to check is how wet the soil has been.';
+    if (/\b(bread|dough|yeast)\b/i.test(text)) return 'As yeast feeds, it produces gas. Some of that gas gets trapped in the dough, making it expand.';
+    if (/\b(bike|bicycle|cyclists?|gears?)\b/i.test(text)) return 'A lower bike gear makes each turn of the pedals easier, which can help when going uphill.';
+    if (/\b(leaves?|pigments?|chlorophyll|autumn|plants?)\b/i.test(text)) return alternate
+      ? 'Think of the green pigment like a colour that covers the others. When there is less of it, yellow and orange colours can show through.' : sampleReply;
+    return `You sent “${words(text, 12)}”. Try asking a follow-up, adding one detail, or asking for an example.`;
+  }
+
+  let keyListener;
+  let responseTimer;
   window.mountChatGPTBasics = function mountChatGPTBasics(app, completeLesson) {
+    clearTimeout(responseTimer);
+    if (keyListener) window.removeEventListener('keydown', keyListener);
     const progress = loadProgress();
-    const total = activities.length;
+    let searchOpen = false;
+    let searchTerm = '';
+    let editIndex = -1;
+    let renaming = false;
+    let toolsOpen = false;
+    let currentReply = '';
+    let temporaryChat = null;
+    let replyStopped = false;
 
     function save() {
       try {
@@ -146,124 +212,447 @@
       } catch {}
     }
 
-    function show(focus = false) {
-      const lessonIntro = `
-        <a class="basics-back" href="#learn">← All lessons</a>
+    function activeRun() {
+      const activity = activities[progress.step];
+      return progress.runs[progress.step] ??= makeRun(activity);
+    }
+
+    function activeChat(run = activeRun()) {
+      return temporaryChat || run.chats.find(chat => chat.id === run.activeId) || run.chats[0];
+    }
+
+    function signal(name, value = true) {
+      const run = activeRun();
+      run.performed[name] = value;
+      run.checked = false;
+      save();
+    }
+
+    function focus(selector) {
+      if (selector) app.querySelector(selector)?.focus();
+    }
+
+    function stopPending() {
+      clearTimeout(responseTimer);
+      currentReply = '';
+      replyStopped = false;
+    }
+
+    function resetPanels() {
+      stopPending();
+      temporaryChat = null;
+      searchOpen = toolsOpen = renaming = false;
+      searchTerm = '';
+      editIndex = -1;
+    }
+
+    function render(focusTarget) {
+      const main = `
+        <a href="#learn">← All lessons</a>
         <p class="eyebrow">LESSON 1</p>
         <h1>ChatGPT basics</h1>`;
-
       if (progress.finished) {
-        app.innerHTML = `<section class="lesson basics-practice">
-          ${lessonIntro}
+        app.innerHTML = `<section class="lesson basics-practice">${main}
           <div class="card">
             <h2 tabindex="-1">Lesson complete</h2>
-            <p>You’ve worked through all ${total} activities. In the next lesson, you’ll practise writing better prompts.</p>
+            <p>You practised 20 activities. Next, work on writing better prompts.</p>
             <div class="basics-actions">
               <a class="basics-primary" href="#lesson-1">Continue to Writing better prompts →</a>
-              <button class="basics-secondary" type="button" data-review>Review activities</button>
+              <button class="basics-secondary" type="button" data-action="review">Review activities</button>
             </div>
           </div>
         </section>`;
-        app.querySelector('[data-review]').onclick = () => {
+        app.querySelector('[data-action="review"]').onclick = () => {
           progress.finished = false;
           progress.step = 0;
           save();
-          show(true);
+          render('.basics-question');
         };
-      } else {
-        showActivity(lessonIntro);
+        focus(focusTarget === '.basics-question' ? 'h2' : focusTarget);
+        return;
       }
 
-      if (focus) app.querySelector('.basics-practice h2').focus();
-    }
-
-    function showActivity(lessonIntro) {
       const activity = activities[progress.step];
+      const run = activeRun();
+      const chat = activeChat(run);
       const step = progress.step + 1;
+      const ready = activity.needs.every(need => run.performed[need]) && (!activity.requiredText || activity.check(run.lastText || ''));
       app.innerHTML = `<section class="lesson basics-practice">
-        ${lessonIntro}
-        <p>Work through ${total} short activities. Keep ChatGPT open in another tab and come back here to record your practice. Use fictional details and harmless topics.</p>
+        ${main}
+        <p class="basics-intro">Practise right here with sample replies and feedback on what you type and try. Your work saves on this device.</p>
+        <details class="basics-shortcuts"><summary>Keyboard shortcuts</summary>
+          <p><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd> opens chat search. <kbd>Esc</kbd> closes search in the lab. In the lab’s message box, <kbd>Enter</kbd> sends and <kbd>Shift</kbd> + <kbd>Enter</kbd> starts a new line.</p>
+        </details>
         <div class="basics-progress">
-          <strong>Activity ${step} of ${total}</strong>
-          <progress aria-label="Current activity" value="${step}" max="${total}"></progress>
+          <strong>Activity ${step} of ${activities.length}</strong>
+          <progress aria-label="Current activity" value="${step}" max="${activities.length}"></progress>
         </div>
-        <form class="card basics-activity">
-          <h2 tabindex="-1">${activity.title}</h2>
+        <div class="card basics-task">
+          <h2 class="basics-question" tabindex="-1">${activity.title}</h2>
           <p>${activity.task}</p>
-          <details class="basics-example">
-            <summary>See an example</summary>
-            <p>${activity.example}</p>
-          </details>
-          <label for="basics-response">${activity.label || (activity.note ? 'Your practice note' : 'Your message')}</label>
-          <textarea id="basics-response" rows="4" maxlength="${maxLength}" required></textarea>
-          <div class="basics-actions">
-            ${activity.note ? '' : '<button class="basics-secondary" type="button" data-copy>Copy my message</button>'}
-            <a class="basics-chat" href="https://chatgpt.com/" target="_blank" rel="noopener">Open ChatGPT ↗</a>
-            ${activity.help ? `<a class="basics-chat" href="${activity.help}" target="_blank" rel="noopener">ChatGPT help ↗</a>` : ''}
+          <details class="basics-example"><summary>See an example</summary><p>${activity.hint}</p></details>
+        </div>
+        <section class="basics-lab" aria-label="Practice chat">
+          <div class="lab-toolbar">
+            <strong>Practice chat</strong>
+            <button type="button" class="basics-secondary" data-action="new">New chat</button>
+            <button type="button" class="basics-secondary" data-action="search" aria-expanded="${searchOpen}">Search chats</button>
+            <button type="button" class="basics-secondary" data-action="temporary">Temporary chat</button>
           </div>
-          <p class="basics-status" role="status"></p>
-          <div class="basics-actions basics-navigation">
-            ${step > 1 ? '<button class="basics-secondary" type="button" data-back>← Previous activity</button>' : ''}
-            <button type="submit">${step === total ? 'Finish lesson' : 'Next activity →'}</button>
+          ${searchOpen ? `<div class="lab-search"><label for="lab-search">Search chat history</label>
+            <input id="lab-search" type="search" autocomplete="off" value="${escape(searchTerm)}">
+            <p class="lab-keyboard"><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd> opens search</p></div>` : ''}
+          <div class="lab-chat-list" aria-label="Saved practice chats"></div>
+          <div class="lab-chat-heading">
+            ${renaming ? `<form class="lab-rename"><label for="lab-title">Chat name</label><input id="lab-title" maxlength="55" required value="${escape(chat.title)}"><button type="submit">Save name</button><button class="basics-secondary" type="button" data-action="cancel-rename">Cancel</button></form>`
+              : `<strong>${escape(chat.title)}</strong>${chat.temporary ? '<span>Temporary chat</span>' : '<button class="basics-secondary" type="button" data-action="rename">Rename</button>'}`}
           </div>
-        </form>
+          <div class="lab-messages" aria-label="Conversation">
+            ${chat.messages.length ? chat.messages.map((entry, i) => `
+              <article class="lab-message lab-${entry.role}">
+                <strong>${entry.role === 'user' ? 'You' : 'Practice reply'}</strong>
+                <p>${escape(entry.text)}</p>
+                <div class="lab-message-actions">
+                  ${entry.role === 'user' ? `<button type="button" class="basics-secondary" data-action="edit" data-index="${i}">Edit</button>`
+                    : `<button type="button" class="basics-secondary" data-action="retry" data-index="${i}">Retry</button>
+                    <button type="button" class="basics-secondary" data-action="copy" data-index="${i}">Copy</button>`}
+                </div>
+              </article>`).join('') : '<p class="lab-empty">Write a message to start this conversation.</p>'}
+            ${currentReply ? '<p role="status">Writing a sample reply…</p>' : ''}
+            ${replyStopped ? '<p role="status">Response stopped.</p>' : ''}
+          </div>
+          <form class="lab-compose">
+            <div class="lab-tool-area">
+              <button type="button" class="basics-secondary" data-action="tools" aria-expanded="${toolsOpen}">Tools</button>
+              ${run.mode ? `<span class="lab-chip">${{search:'Search',file:'Meeting notes.txt',images:'Images'}[run.mode]}</span>
+                <button type="button" class="basics-secondary" data-action="clear-tool">Clear tool</button>` : ''}
+              ${toolsOpen ? '<div class="lab-tools"><button type="button" class="basics-secondary" data-action="tool" data-mode="search">Search</button><button type="button" class="basics-secondary" data-action="tool" data-mode="file">Sample file</button><button type="button" class="basics-secondary" data-action="tool" data-mode="images">Images</button></div>' : ''}
+            </div>
+            ${run.mode === 'file' ? `<details class="basics-example"><summary>Read the sample file</summary><p class="lab-file">${sampleNotes}</p></details>` : ''}
+            <label for="lab-message">${editIndex >= 0 ? 'Edit your message' : 'Your message'}</label>
+            <textarea id="lab-message" maxlength="${maxLength}" rows="3" required>${escape(run.draft)}</textarea>
+            <div class="basics-actions">
+              ${currentReply ? '<button type="button" data-action="stop">Stop</button>' : `<button type="submit">${editIndex >= 0 ? 'Save edit' : 'Send'}</button>`}
+              ${editIndex >= 0 ? '<button type="button" class="basics-secondary" data-action="cancel-edit">Cancel edit</button>' : ''}
+            </div>
+          </form>
+          <p class="lab-announcement" role="status"></p>
+        </section>
+        ${activity.note ? `<form class="card lab-note"><label for="lab-note">Your practice note</label>
+          <textarea id="lab-note" rows="3" maxlength="${maxLength}" required>${escape(run.note)}</textarea>
+          <button type="submit" class="basics-secondary">Save note</button></form>` : ''}
+        ${run.checked ? feedback(activity, run, ready) : ''}
+        <div class="basics-navigation">
+          ${progress.step ? '<button type="button" class="basics-secondary" data-action="back">← Previous activity</button>' : ''}
+          <button type="button" class="basics-secondary" data-action="check">Get feedback</button>
+          ${ready && run.checked ? `<button type="button" data-action="next">${step === activities.length ? 'Finish lesson' : 'Next activity →'}</button>` : ''}
+        </div>
       </section>`;
 
-      const form = app.querySelector('.basics-activity');
-      const response = form.querySelector('textarea');
-      const status = form.querySelector('[role="status"]');
-      const copy = form.querySelector('[data-copy]');
-      const back = form.querySelector('[data-back]');
-      response.value = progress.drafts[progress.step];
-      if (copy) copy.disabled = !response.value.trim();
-      response.addEventListener('input', () => {
-        progress.drafts[progress.step] = response.value;
-        response.setCustomValidity('');
-        status.textContent = '';
-        if (copy) copy.disabled = !response.value.trim();
-        save();
+      const section = app.querySelector('.basics-practice');
+      renderChatList();
+      section.addEventListener('click', handleClick);
+      section.addEventListener('submit', handleSubmit);
+      section.addEventListener('input', handleInput);
+      section.addEventListener('keydown', event => {
+        if (event.target.id === 'lab-message' && event.key === 'Enter' && !event.shiftKey && !event.isComposing && !currentReply && matchMedia('(pointer: fine)').matches) {
+          event.preventDefault();
+          event.target.form.requestSubmit();
+        }
       });
+      focus(focusTarget);
+    }
 
-      if (copy) copy.onclick = async () => {
-        try {
-          await navigator.clipboard.writeText(response.value.trim());
-          status.textContent = 'Copied. Paste it into your ChatGPT tab.';
-        } catch {
-          response.focus();
-          response.select();
-          status.textContent = 'Your message is selected. Copy it with your keyboard or device menu.';
+    function feedback(activity, run, ready) {
+      const evidence = run.lastText || '';
+      const missing = activity.needs.filter(need => !run.performed[need]);
+      const excerpt = evidence ? `<p>You wrote <q>${escape(words(evidence, 19))}${evidence.trim().split(/\s+/).length > 19 ? '…' : ''}</q></p>` : '';
+      let suggestion = activity.tip;
+      if (evidence && activity.check(evidence)) {
+        const count = evidence.trim().split(/\s+/).length;
+        if (activity.feature === 'Response format' && !/\b([1-9]|one|two|three|four|five)\b/i.test(evidence)) {
+          suggestion = 'You chose a format. Add a number, such as three bullets, so the reply has a clear length.';
+        } else if (activity.feature === 'Search tool' && !/\b(in|at|for|on)\b/i.test(evidence)) {
+          suggestion = 'You asked for a current answer. Add a location, organisation, or date to narrow the search.';
+        } else if ((evidence.match(/\?/g) || []).length > 1 && activity.feature !== 'New chat and follow-up') {
+          suggestion = 'You asked more than one question. Try one question first, then use the next message to follow up.';
+        } else if (count < 5 && !activity.note && !run.performed.rename && !run.performed['search-bread']) {
+          suggestion = 'You gave the chat a starting point. Add one concrete detail to help it respond to your situation.';
         }
-      };
+      }
+      const nextAction = missing.length ? `<ul>${missing.map(need => `<li>${eventNames[need]}</li>`).join('')}</ul>` : '';
+      return `<section class="card basics-feedback" aria-labelledby="lab-feedback" aria-live="polite">
+        <h2 id="lab-feedback" tabindex="-1">${ready ? 'Feedback' : 'One more thing to try'}</h2>
+        ${excerpt}<p>${suggestion}</p>${nextAction}
+        ${!ready && !missing.length ? '<p>Edit your message or send a new one with a line break, then check again.</p>' : ''}
+        ${ready && evidence && !activity.check(evidence) ? `<p><strong>Try this:</strong> ${activity.hint}</p>` : ''}
+      </section>`;
+    }
 
-      if (back) back.onclick = () => {
-        progress.step--;
+    function renderChatList() {
+      const run = activeRun();
+      const list = app.querySelector('.lab-chat-list');
+      if (!list) return;
+      const term = searchTerm.trim().toLowerCase();
+      const chats = run.chats.filter(chat => !searchOpen || !term || [chat.title, ...chat.messages.map(m => m.text)].some(v => v.toLowerCase().includes(term)));
+      list.innerHTML = chats.map(chat => `<button type="button" class="basics-secondary" data-action="open" data-id="${escape(chat.id)}" aria-current="${!temporaryChat && run.activeId === chat.id}">${escape(chat.title)}</button>`).join('')
+        || '<span>No matching chats.</span>';
+    }
+
+    function timestampName(run) {
+      return 'Chat ' + (run.chats.length + 1);
+    }
+
+    function handleClick(event) {
+      const button = event.target.closest('[data-action]');
+      if (!button) return;
+      const action = button.dataset.action;
+      const run = activeRun();
+      const chat = activeChat(run);
+      const index = Number(button.dataset.index);
+      if (action === 'new') {
+        resetPanels();
+        const title = timestampName(run);
+        const fresh = {id: 'new-' + run.chats.length, title, messages: []};
+        run.chats.push(fresh);
+        run.activeId = fresh.id;
+        run.mode = '';
+        signal('new');
+        render('#lab-message');
+      } else if (action === 'temporary') {
+        resetPanels();
+        temporaryChat = {id:'temporary', title:'Temporary chat', messages:[], temporary:true};
+        run.mode = '';
+        signal('temporary');
+        render('#lab-message');
+      } else if (action === 'search') {
+        searchOpen = !searchOpen;
+        searchTerm = '';
+        render(searchOpen ? '#lab-search' : '[data-action="search"]');
+      } else if (action === 'open') {
+        if (temporaryChat && run.performed['send-temporary']) signal('leave-temporary');
+        const query = searchTerm.trim();
+        if (searchOpen && query && button.dataset.id === 'bread') {
+          run.lastText = query;
+          signal('search-bread');
+        }
+        resetPanels();
+        run.activeId = button.dataset.id;
+        if (run.activeId === 'leaves') signal('open-leaves');
         save();
-        show(true);
-      };
-
-      form.addEventListener('submit', event => {
-        event.preventDefault();
-        if (!response.value.trim()) {
-          response.setCustomValidity('Write something for this activity before continuing.');
-          response.reportValidity();
-          return;
+        render('#lab-message');
+      } else if (action === 'rename' || action === 'cancel-rename') {
+        renaming = action === 'rename';
+        render(renaming ? '#lab-title' : '[data-action="rename"]');
+      } else if (action === 'tools' || action === 'tool' || action === 'clear-tool') {
+        if (action === 'tool') {
+          run.mode = button.dataset.mode;
+          signal('tool-' + run.mode);
+        } else if (action === 'clear-tool') {
+          run.mode = '';
+          save();
         }
-        if (step < total) {
-          progress.step++;
+        toolsOpen = action === 'tools' && !toolsOpen;
+        render(toolsOpen ? '.lab-tools button' : '#lab-message');
+      } else if (action === 'edit' || action === 'cancel-edit') {
+        const editing = action === 'edit' && chat.messages[index]?.role === 'user';
+        editIndex = editing ? index : -1;
+        run.draft = editing ? chat.messages[index].text : '';
+        render('#lab-message');
+      } else if (action === 'retry') {
+        const earlier = chat.messages.slice(0, index).findLast(m => m.role === 'user');
+        if (!earlier) return;
+        const original = sampleAnswer(run, earlier.text);
+        const alternate = sampleAnswer(run, earlier.text, true);
+        const replacement = alternate === original
+          ? 'Another way to look at it: ' + original : alternate;
+        chat.messages[index] = message('assistant', chat.messages[index].text === replacement ? original : replacement);
+        signal('retry');
+        render(`[data-action="retry"][data-index="${index}"]`);
+      } else if (action === 'copy') {
+        copyReply(chat.messages[index].text, run);
+      } else if (action === 'stop') {
+        stopPending();
+        replyStopped = true;
+        signal('stop');
+        render('[data-action="check"]');
+      } else if (action === 'check') {
+        run.checked = true;
+        save();
+        render('#lab-feedback');
+      } else if (action === 'back' || action === 'next') {
+        resetPanels();
+        if (action === 'back') progress.step--;
+        else if (progress.step < activities.length - 1) progress.step++;
+        else {
+          completeLesson();
+          progress.finished = true;
+        }
+        save();
+        render('.basics-question');
+      }
+    }
+
+    async function copyReply(text, run) {
+      const announcement = app.querySelector('.lab-announcement');
+      try {
+        await navigator.clipboard.writeText(text);
+        if (announcement) announcement.textContent = 'Reply copied.';
+      } catch {
+        if (announcement) {
+          announcement.textContent = 'Select the sample reply to copy it: ' + text;
+          announcement.tabIndex = -1;
+          announcement.focus();
+        }
+      }
+      if (run === activeRun()) signal('copy');
+    }
+
+    function handleSubmit(event) {
+      event.preventDefault();
+      const form = event.target;
+      const run = activeRun();
+      const chat = activeChat(run);
+      const input = form.querySelector('textarea, input');
+      const value = input?.value.trim().slice(0, maxLength);
+      if (!value) return;
+      if (form.matches('.lab-rename')) {
+        if (value === chat.title) return;
+        chat.title = value;
+        renaming = false;
+        run.lastText = value;
+        signal('rename');
+        render('[data-action="check"]');
+      } else if (form.matches('.lab-note')) {
+        run.note = value;
+        run.lastText = value;
+        signal('note');
+        render('[data-action="check"]');
+      } else if (form.matches('.lab-compose') && !currentReply) {
+        run.draft = '';
+        run.lastText = value;
+        replyStopped = false;
+        if (editIndex >= 0) {
+          if (chat.messages[editIndex].text === value) {
+            run.draft = value;
+            render('#lab-message');
+            app.querySelector('.lab-announcement').textContent = 'Change the message before saving the edit.';
+            return;
+          }
+          chat.messages.splice(editIndex, chat.messages.length - editIndex, message('user',value), message('assistant',sampleAnswer(run,value)));
+          editIndex = -1;
+          signal('edit');
         } else {
-          const missing = progress.drafts.findIndex(draft => !draft.trim());
-          if (missing >= 0) {
-            progress.step = missing;
+          chat.messages.push(message('user', value));
+          if (chat.messages.length > 16) chat.messages.splice(0, chat.messages.length - 16);
+          signal('send');
+          if (run.mode) signal('send-' + run.mode);
+          if (chat.temporary) signal('send-temporary');
+          if (chat.id === 'leaves') signal('send-leaves');
+          if (chat.id.startsWith('new-')) signal('send-new');
+          if (chat.id.startsWith('new-') && chat.messages.filter(entry => entry.role === 'user').length >= 2) signal('follow-up');
+          const reply = sampleAnswer(run,value);
+          if (activities[progress.step].needs.includes('stop') && !run.performed.stop) {
+            currentReply = reply;
+            responseTimer = setTimeout(() => {
+              if (!app.querySelector('.basics-lab')) return;
+              chat.messages.push(message('assistant', reply));
+              currentReply = '';
+              save();
+              render('#lab-message');
+            }, 5200);
           } else {
-            completeLesson();
-            progress.finished = true;
+            chat.messages.push(message('assistant', reply));
           }
         }
         save();
-        show(true);
-      });
+        render(currentReply ? '[data-action="stop"]' : '#lab-message');
+      }
     }
 
-    show();
+    function handleInput(event) {
+      const input = event.target;
+      const run = activeRun();
+      if (input.id === 'lab-search') {
+        searchTerm = input.value;
+        renderChatList();
+      } else if (input.id === 'lab-message') {
+        run.draft = input.value;
+        save();
+      } else if (input.id === 'lab-note') {
+        run.note = input.value;
+        save();
+      }
+    }
+
+    keyListener = event => {
+      if (!app.querySelector('.basics-lab') || document.querySelector('dialog[open]')) return;
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        searchOpen = true;
+        render('#lab-search');
+      } else if (event.key === 'Escape' && searchOpen) {
+        event.preventDefault();
+        searchOpen = false;
+        render('[data-action="search"]');
+      }
+    };
+    window.addEventListener('keydown', keyListener);
+    render();
   };
+  const topicCriteria = {
+    1: [
+      [/\b(write|draft|explain|summari[sz]e|help|make|create|plan|compare|recommend|list|organise|organize|give)\b/i, 'Start with an action, such as “draft”, “plan”, or “compare”.'],
+      [/\b(for|given|because|about|who|context|audience|customer|team|student)\b/i, 'Say who the answer is for or add a detail about the situation.'],
+      [/\b(table|list|bullets?|words?|sentences?|format|under|within|limit)\b/i, 'Tell ChatGPT the output format or one limit, such as a short bullet list.']
+    ],
+    2: [
+      [/\b(plan|schedule|priorit|organis|organiz|task|time|week|day)\w*/i, 'Name the task, routine, or time period you want help organising.'],
+      [/\b(hour|hours|minutes?|am|pm|monday|friday|weekday|weekend|deadline|available|before)\b/i, 'Add your available time or an actual deadline.'],
+      [/\b(priority|priorities|important|breaks?|buffer|must|first|realistic)\b/i, 'Identify the highest priority or ask for breaks and buffer time.']
+    ],
+    3: [
+      [/\b(show|illustrat|draw|image|picture|create|design|photo|painting)\w*/i, 'Say that you want an image and name its main subject.'],
+      [/\b(background|foreground|centre|center|close-up|wide|portrait|landscape|frame|composition)\b/i, 'Describe where the subject sits or what belongs in the background.'],
+      [/\b(style|colour|color|light|lighting|watercolour|watercolor|minimal|poster|illustration|realistic|palette)\b/i, 'Give a style, mood, lighting choice, or intended use.']
+    ],
+    4: [
+      [/\b(find|research|compare|check|verify|look up|sources?|facts?)\b/i, 'State the specific claim or question you want to research.'],
+      [/\b(sources?|citations?|evidence|references?|links?|official|primary)\b/i, 'Ask for original sources or links you can open yourself.'],
+      [/\b(current|recent|date|latest|published|independent|verify|uncertaint|conflict)\w*/i, 'Add a date range, ask for conflicting evidence, or ask for uncertainties to be flagged.']
+    ],
+    5: [
+      [/\b(summari[sz]e|extract|rewrite|review|compare|organise|organize|list|identify)\b/i, 'Say what you want done with the document, such as extracting action items.'],
+      [/\b(document|file|notes|draft|report|text|memo|sample|attachment|policy)\b/i, 'Describe which document or section to focus on.'],
+      [/\b(table|bullets?|points|uncertaint|flag|quote|page|format|list|confidential|anonymi[sz])\w*/i, 'Ask for a format, page references, or uncertain details to be flagged.']
+    ]
+  };
+
+  window.mountKiwiLessonPractice = function mountKiwiLessonPractice(container, lessonIndex) {
+    const key = 'kiwineuron-practice-draft-' + lessonIndex;
+    container.innerHTML = `<form>
+      <label for="topic-prompt">Your practice prompt</label>
+      <textarea id="topic-prompt" rows="3" maxlength="${maxLength}" required></textarea>
+      <div class="basics-actions"><button type="submit" class="basics-secondary">Get prompt feedback</button></div>
+      <div class="topic-feedback" aria-live="polite"></div>
+    </form>`;
+    const form = container.querySelector('form');
+    const input = form.querySelector('textarea');
+    const result = form.querySelector('.topic-feedback');
+    try { input.value = localStorage.getItem(key) || ''; } catch {}
+    input.addEventListener('input', () => {
+      try { localStorage.setItem(key, input.value); } catch {}
+    });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const draft = input.value.trim();
+      if (!draft) return;
+      const tips = topicCriteria[lessonIndex].filter(([pattern]) => !pattern.test(draft)).map(([, tip]) => tip);
+      const note = tips.length
+        ? `<ul>${tips.map(tip => `<li>${tip}</li>`).join('')}</ul>`
+        : '<p>Your prompt has the main details for this activity. Try adding one example of what a useful answer would look like.</p>';
+      result.innerHTML = `<strong>Feedback</strong><p>You wrote <q>${escape(words(draft, 20))}${draft.split(/\s+/).length > 20 ? '…' : ''}</q></p>${note}`;
+    });
+  };
+
 })();

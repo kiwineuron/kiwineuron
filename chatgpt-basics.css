@@ -1,16 +1,21 @@
-.basics-practice h1 {
-  margin-block: .5rem .75rem;
-  font-size: clamp(2.2rem, 6vw, 3.25rem);
-}
-.basics-practice .eyebrow {
-  margin: 1rem 0 0;
+.basics-practice h1 { margin-block: .5rem .75rem; font-size: clamp(2.2rem, 6vw, 3.25rem); }
+.basics-practice .eyebrow { margin: 1rem 0 0; }
+.basics-intro { margin-block: 0 .5rem; }
+.basics-shortcuts { color: #31583e; margin-bottom: .8rem; }
+.basics-shortcuts summary, .basics-example summary { width: fit-content; cursor: pointer; font-weight: 650; }
+.basics-shortcuts p { margin-block: .35rem .6rem; }
+.basics-shortcuts kbd, .lab-keyboard kbd {
+  border: 1px solid #ccd9c9;
+  border-radius: .28rem;
+  background: #f8fbf4;
+  padding-inline: .25rem;
 }
 .basics-progress {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: .5rem 1rem;
-  margin-block: 1.4rem .75rem;
+  gap: .4rem .85rem;
+  margin-block: 1rem .65rem;
   color: #31583e;
 }
 .basics-progress progress {
@@ -21,7 +26,6 @@
   border: 0;
   border-radius: 1rem;
   overflow: hidden;
-  color: #46703a;
   accent-color: #46703a;
   background: #e8eddf;
 }
@@ -29,61 +33,36 @@
 .basics-progress progress::-webkit-progress-value { background: #46703a; }
 .basics-progress progress::-moz-progress-bar { background: #46703a; }
 .basics-practice .card h2 { margin: 0; }
-.basics-activity p { margin-block: .7rem; }
+.basics-task p, .basics-feedback p { margin-block: .65rem; }
 .basics-example {
-  margin-block: .7rem 1.1rem;
-  padding: .55rem .8rem;
-  border-radius: .65rem;
+  margin-top: .7rem;
+  padding: .5rem .7rem;
+  border-radius: .55rem;
   background: #eef1e7;
 }
-.basics-example summary {
-  width: fit-content;
-  cursor: pointer;
-  font-weight: 650;
-}
-.basics-activity label {
-  display: block;
-  margin-bottom: .4rem;
-  font-weight: 700;
-}
-.basics-activity textarea {
-  display: block;
-  width: 100%;
-  min-height: 7rem;
-  resize: vertical;
-  padding: .75rem;
-  border: 1px solid #99ad9c;
-  border-radius: .65rem;
-  background: #fcfdf9;
-  color: #172c25;
-  font: inherit;
-}
-.basics-activity textarea:focus-visible,
-.basics-example summary:focus-visible {
-  outline: 3px solid #83ad51;
-  outline-offset: 3px;
-}
-.basics-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: .65rem;
+.basics-example p { margin-block: .4rem .15rem; }
+.basics-lab {
   margin-top: .85rem;
+  border: 1px solid #c9d8cc;
+  border-radius: 1rem;
+  background: white;
+  overflow: hidden;
 }
-.basics-actions button, .basics-primary {
-  padding: .55rem .8rem;
+.lab-toolbar, .lab-chat-list, .lab-chat-heading, .lab-tool-area, .lab-tools, .lab-message-actions, .basics-actions, .basics-navigation, .lab-rename {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .6rem;
+}
+.lab-toolbar {
+  padding: .7rem .85rem;
+  background: #ebf3e8;
+}
+.lab-toolbar strong { margin-inline-end: auto; }
+.basics-practice button, .basics-primary {
+  padding: .45rem .7rem;
   border: 1px solid transparent;
-  border-radius: .65rem;
-}
-.basics-actions .basics-secondary {
-  border-color: #c7d6c8;
-  background: #edf2e9;
-  color: #174c36;
-}
-.basics-actions .basics-secondary:hover { background: #dce8d9; }
-.basics-actions button:disabled {
-  opacity: .55;
-  cursor: default;
+  border-radius: .6rem;
 }
 .basics-primary {
   background: #174c36;
@@ -91,15 +70,71 @@
   font-weight: 650;
   text-decoration: none;
 }
-.basics-chat { color: #174c36; }
-.basics-status:empty { display: none; }
-.basics-navigation {
-  justify-content: flex-end;
-  padding-top: .9rem;
-  border-top: 1px solid #e1e4d9;
+.basics-primary:hover { background: #286b4b; }
+.basics-practice .basics-secondary {
+  border-color: #c7d6c8;
+  background: #f1f5ee;
+  color: #174c36;
 }
-.basics-navigation [data-back] { margin-right: auto; }
-@media (max-width: 420px) {
-  .basics-activity { padding: 1rem; }
-  .basics-navigation button { width: 100%; }
+.basics-practice .basics-secondary:hover { background: #dce8d9; }
+.lab-chat-list, .lab-search { padding: .55rem .85rem; border-bottom: 1px solid #e4eadf; }
+.lab-chat-list button[aria-current="true"] { background: #dbe9d9; border-color: #a1bb9f; }
+.lab-chat-heading { padding: .45rem .85rem; }
+.lab-chat-heading strong { margin-inline-end: auto; }
+.lab-chat-heading > span { font-size: .9rem; color: #52645b; }
+.lab-messages {
+  display: grid;
+  gap: .5rem;
+  max-height: 21rem;
+  overflow: auto;
+  padding: .5rem .85rem .75rem;
+  background: #fafbf7;
 }
+.lab-message { width: min(100%, 34rem); padding: .55rem .75rem; border-radius: .65rem; background: #eef3ea; }
+.lab-message.lab-user { justify-self: end; background: #e3eeed; }
+.lab-message p, .lab-file { white-space: pre-wrap; overflow-wrap: anywhere; }
+.lab-message p { margin: .25rem 0 .4rem; }
+.lab-message-actions button { font-size: .85rem; padding: .2rem .45rem; }
+.lab-empty { color: #52645b; margin-block: .5rem; }
+.lab-compose, .lab-note { padding: .75rem .85rem; }
+.lab-note { margin-top: .85rem; }
+.lab-compose label, .lab-search label, .lab-note label { display: block; margin: .55rem 0 .3rem; font-weight: 650; }
+.lab-tool-area, .lab-keyboard { font-size: .9rem; }
+.lab-chip { background: #e5eddb; padding: .3rem .55rem; border-radius: 1rem; }
+.basics-practice textarea, .basics-practice input {
+  width: 100%;
+  padding: .6rem .7rem;
+  border: 1px solid #9bb39f;
+  border-radius: .55rem;
+  background: #fcfdf9;
+  color: #172c25;
+  font: inherit;
+}
+.basics-practice textarea { display: block; resize: vertical; }
+.lab-rename input { width: min(100%, 17rem); }
+.basics-practice textarea:focus-visible, .basics-practice input:focus-visible, .basics-practice summary:focus-visible {
+  outline: 3px solid #83ad51;
+  outline-offset: 3px;
+}
+.basics-actions, .basics-navigation { margin-top: .7rem; }
+.basics-navigation { justify-content: flex-end; }
+.basics-navigation [data-action="back"] { margin-right: auto; }
+.basics-feedback { margin-top: .65rem; border-left: 4px solid #729950; }
+.basics-feedback q { overflow-wrap: anywhere; }
+.lab-announcement { margin: 0 .85rem .5rem; color: #31583e; }
+.lab-announcement:empty { display: none; }
+.lab-note button { margin-top: .65rem; }
+@media (max-width: 480px) {
+  .lab-toolbar strong { flex-basis: 100%; }
+  .basics-task, .basics-feedback { padding: 1rem; }
+  .lab-toolbar button, .lab-chat-list button { font-size: .88rem; }
+}
+#lesson-practice { margin-top: 1rem; }
+.topic-feedback:not(:empty) {
+  margin-top: .65rem;
+  padding: .65rem .8rem;
+  border-left: 3px solid #729950;
+  background: #f0f5eb;
+  overflow-wrap: anywhere;
+}
+.topic-feedback ul, .topic-feedback p { margin-block: .35rem; }
