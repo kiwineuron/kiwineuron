@@ -43,6 +43,7 @@
     #endif
     uniform sampler2D feathers;
     uniform sampler2D fabrics;
+    uniform float depthOnly;
     uniform float outfitType;
     uniform float blueJacket;
     varying vec3 color;
@@ -69,15 +70,17 @@
         : material == 4.0 ? vec2(0.0,1.0) : vec2(1.0);
       vec3 weights = pow(abs(textureNormal),vec3(4.0));
       weights /= max(.01, weights.x + weights.y + weights.z);
-      return weights.x * clothTile(rest.zy / 29.0, tile)
-        + weights.y * clothTile(rest.xz / 29.0, tile)
-        + weights.z * clothTile(rest.xy / 29.0, tile);
+      return weights.x * clothTile(rest.zy / 42.0, tile)
+        + weights.y * clothTile(rest.xz / 42.0, tile)
+        + weights.z * clothTile(rest.xy / 42.0, tile);
     }
 
     void main() {
+      if (depthOnly>.5) { gl_FragColor=vec4(0.0); return; }
       float surfaceType = floor(materialId+.5);
       vec3 base = color;
       float material = surfaceType;
+      if (surfaceType == 9.0) material = 3.0;
       if (surfaceType == 1.0) {
         float angle = atan(rest.x,rest.z-bodyCenter(rest.y));
         base = texture2D(feathers,vec2(angle / 6.2831853 + .5,clamp((rest.y-20.0)/158.0,0.0,1.0))).rgb;
@@ -101,7 +104,7 @@
       float shine = .025;
       if (material >= 2.0 && material <= 5.0) {
         float grain = fabricDetail(material);
-        brightness *= 1.0 + (grain-.5) * (material == 2.0 ? .46 : .25);
+        brightness *= 1.0 + (grain-.5) * (material == 2.0 ? .57 : .33);
         shine = material == 4.0 ? .21 : material == 5.0 ? .11 : .035;
       }
       if (material == 6.0) shine = .07;
@@ -182,7 +185,7 @@
     return program;
   }
 
-  function createTurntable() {
+  function createTurntable({accessoriesOnly = false} = {}) {
     const canvas = document.createElement('canvas');
     canvas.className = 'kiwi-model';
     canvas.setAttribute('aria-hidden', 'true');
@@ -199,9 +202,11 @@
     let wanted;
     let meshVersion = 0;
     let indexCount = 0;
+    let bodyIndexCount = 0;
     let currentBase;
     const bodyTexture = gl.createTexture();
     const fabricTexture = gl.createTexture();
+
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.useProgram(program);
     gl.enable(gl.DEPTH_TEST);
@@ -224,6 +229,7 @@
     const peckUniform = gl.getUniformLocation(program, 'peck');
     const outfitUniform = gl.getUniformLocation(program, 'outfitType');
     const blueUniform = gl.getUniformLocation(program, 'blueJacket');
+    const depthUniform = gl.getUniformLocation(program, 'depthOnly');
 
     function applyTexture(unit, texture, pixels) {
       gl.activeTexture(gl.TEXTURE0 + unit);
@@ -243,14 +249,15 @@
     }
     gl.uniform1i(gl.getUniformLocation(program,'feathers'),0);
     gl.uniform1i(gl.getUniformLocation(program,'fabrics'),1);
+    applyTexture(0,bodyTexture);
     applyTexture(1,fabricTexture);
     const fabricsReady = loadImage('kiwi-fabric-detail.webp').then(image => {
       if (!gl.isContextLost()) applyTexture(1,fabricTexture,image);
     }).catch(()=>{});
 
 
-    async function fit(outfit) {
-      const signature = JSON.stringify(outfit);
+    async function fit(outfit, paintedArticle) {
+      const signature = JSON.stringify([outfit,paintedArticle]);
       if (current === signature && wanted === signature) return true;
       wanted = signature;
       const version = ++meshVersion;
@@ -258,15 +265,15 @@
       const base = raincoat ? 'raincoat' : !outfit.outerwear && outfit.neckwear === 'scarf' ? 'scarf' : 'bare';
       try {
         const [mesh, detail] = await Promise.all([
-          getMesh(base), loadImage(`kiwi-surface-${base}.webp`), fabricsReady
+          getMesh(base), accessoriesOnly ? null : loadImage(`kiwi-surface-${base}.webp`), fabricsReady
         ]);
         if (version !== meshVersion || gl.isContextLost()) return false;
-        const clothing = window.kiwiWardrobe.makeParts(outfit, base);
+        const clothing = window.kiwiWardrobe.makeParts(outfit, base, paintedArticle);
         const bodyData = new Uint8Array(mesh.data, 8, mesh.vertices * stride);
         const vertices = new Uint8Array(bodyData.length + clothing.parts.length);
         vertices.set(bodyData);
         vertices.set(clothing.parts,bodyData.length);
-        if (currentBase !== base) {
+        if (detail && currentBase !== base) {
           applyTexture(0,bodyTexture,detail);
           currentBase = base;
         }
@@ -280,6 +287,7 @@
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,triangles,gl.STATIC_DRAW);
         current = signature;
         indexCount = triangles.length;
+        bodyIndexCount = mesh.indices;
         return true;
       } catch {
         return false;
@@ -293,7 +301,14 @@
       gl.uniform2f(turnUniform, Math.cos(radians), Math.sin(radians));
       gl.uniform2f(feetUniform, motion.left || 0, motion.right || 0);
       gl.uniform1f(peckUniform, motion.head || 0);
-      gl.drawElements(gl.TRIANGLES, indexCount, gl.UNSIGNED_SHORT, 0);
+      if (accessoriesOnly) {
+        gl.uniform1f(depthUniform,1);
+        gl.colorMask(false,false,false,false);
+        gl.drawElements(gl.TRIANGLES,bodyIndexCount,gl.UNSIGNED_SHORT,0);
+        gl.colorMask(true,true,true,true);
+        gl.uniform1f(depthUniform,0);
+        gl.drawElements(gl.TRIANGLES,indexCount-bodyIndexCount,gl.UNSIGNED_SHORT,bodyIndexCount*2);
+      } else gl.drawElements(gl.TRIANGLES,indexCount,gl.UNSIGNED_SHORT,0);
       return true;
     }
 

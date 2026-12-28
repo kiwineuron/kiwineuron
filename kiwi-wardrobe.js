@@ -47,7 +47,7 @@
     return [(blend(1)+clearance)*Math.sin(angle),y,blend(3)+(blend(2)+clearance)*Math.cos(angle)];
   }
 
-  function makeParts(outfit, base) {
+  function makeParts(outfit, base, paintedArticle) {
     const joints = [];
     const vertices = [];
     const colors = [];
@@ -117,14 +117,14 @@
           if(v>.62 && v<.69 && a<.009) fabric=[142,128,110];
         }
         return shaded(fabric,.94+.08*Math.cos(u*tau+.65));
-      });
+      },true,9);
       if(id==='hoodie'){
         // Folded hood follows the shoulders at the back, clear of the scarf.
         surface(17,64,(v,u)=>{
           const angle=Math.PI*.62+u*Math.PI*.76;
-          const y=78+26*v+4*Math.cos(angle);
-          return {point:aroundBody(y,angle,6+7*Math.sin(Math.PI*v)*Math.sin(Math.PI*u))};
-        },(v,u)=>shaded(baseColor,.83+.20*Math.sin(v*Math.PI)+.08*Math.cos(u*tau)),false);
+          const y=77+29*v+4*Math.cos(angle);
+          return {point:aroundBody(y,angle,7+12*Math.sin(Math.PI*v)*Math.sin(Math.PI*u))};
+        },(v,u)=>shaded(baseColor,.83+.20*Math.sin(v*Math.PI)+.08*Math.cos(u*tau)),false,9);
       }
     }
     function scarf(id) {
@@ -179,8 +179,8 @@
       }
     }
 
-    if (outfit.outerwear && base === 'bare') jacket(outfit.outerwear);
-    if (outfit.neckwear && base !== 'scarf') scarf(outfit.neckwear);
+    if (outfit.outerwear && base === 'bare' && paintedArticle !== 'outerwear') jacket(outfit.outerwear);
+    if (outfit.neckwear && base !== 'scarf' && paintedArticle !== 'neckwear') scarf(outfit.neckwear);
     if (outfit.footwear) footwear(outfit.footwear);
     if (outfit.headwear) beanie();
     if (outfit.eyewear) monocle();
@@ -198,5 +198,5 @@
     return {parts,triangles:Uint16Array.from(triangles),vertexCount:joints.length};
   }
 
-  window.kiwiWardrobe = {items:wardrobe,slots,makeParts};
+  window.kiwiWardrobe = {items:wardrobe,slots,tailored:[ 'varsity', 'hoodie', 'zip-jacket', 'suit' ],makeParts};
 })();

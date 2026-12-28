@@ -83,6 +83,9 @@
 .kiwi-clothing-filters button[aria-pressed="true"] { background: #224d3a; color: white; }
 .kiwi-wearing { font-size: .9rem; margin: .45rem 0 0; }
 .kiwi-shop-stage .kiwi-model[hidden] { display: none; }
+.kiwi-illustrated-preview { aspect-ratio: 26 / 21; }
+.kiwi-illustrated-preview canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.kiwi-illustrated-preview canvas[hidden] { display: none; }
 .kiwi-shop-status { min-height: 1.6em; margin: .55rem 0 0; }
 @media (max-width: 690px) { .kiwi-shop-layout { grid-template-columns: 1fr; } }
 
@@ -280,8 +283,9 @@
 <script src="./chatgpt-basics.js?v=practical-1"></script>
 <script src="./course-chapters.js?v=resume-1"></script>
 <script src="./kiwi-feed.js?v=joint-motion-1"></script>
-<script src="./kiwi-wardrobe.js?v=detail-1"></script>
-<script src="./kiwi-turn-3d.js?v=detail-1"></script>
+<script src="./kiwi-wardrobe.js?v=illustrated-1"></script>
+<script src="./kiwi-turn-3d.js?v=illustrated-1"></script>
+<script src="./kiwi-painted-turn.js?v=1"></script>
 <script src="./leaderboard.js?v=1"></script>
 <script>
 const lessons = [
@@ -398,13 +402,14 @@ function kiwiClothes(outfit) {
 
 function requiresWardrobeModel(clothes) {
   const ids = Object.values(clothes);
-  return ids.length > 1 || ids.some(id => id !== 'raincoat' && id !== 'scarf');
+  return ids.length > 1 || ids.some(id => id !== 'raincoat' && id !== 'scarf' && !wardrobe.tailored?.includes(id));
 }
 
 function kiwiShopStage(equipped, preview = '', angle = KIWI_PLAY_VIEW) {
   const outfit = kiwiOutfit(equipped,preview);
   const view = kiwiViews[angle];
-  const outfitName = outfit.outerwear === 'raincoat' || outfit.outerwear === 'raincoat-blue'
+  const tailored = wardrobe.tailored?.includes(outfit.outerwear);
+  const outfitName = tailored ? outfit.outerwear : outfit.outerwear === 'raincoat' || outfit.outerwear === 'raincoat-blue'
     ? 'raincoat' : outfit.neckwear === 'scarf' ? 'scarf' : 'bare';
   const rigged = angle === KIWI_PLAY_VIEW;
   const original = rigged && outfitName === 'bare';
@@ -413,11 +418,11 @@ function kiwiShopStage(equipped, preview = '', angle = KIWI_PLAY_VIEW) {
     raincoat: ['M86 12h164v70h-91q-22 19-52 2l-11-11-6-17z', 'M0 0h96v71q23 23 55 17l17-4 13 20v66H0z'],
     scarf: ['M86 12h164v65h-90q-16 16-45 3l-15-8-9-15z', 'M0 0h98v68q27 23 54 14l14-5 16 26v65H0z']
   };
-  const [headCut, torsoCut] = neckCuts[outfitName];
+  const [headCut, torsoCut] = neckCuts[outfitName] || neckCuts.raincoat;
   const art = original
     ? '<image id="kiwi-character-art" href="./kiwi-mascot-character.webp" x="10" y="20" width="240" height="177" preserveAspectRatio="xMidYMax meet"/>'
-    : `<g id="kiwi-character-art"><image href="./kiwi-turntable-${outfitName}.webp" x="${-260 * view.frame}" width="1300" height="210"/></g>`;
-  const figure = rigged ? `
+    : `<g id="kiwi-character-art"><image href="./kiwi-${tailored ? 'outfit' : 'turntable'}-${outfitName}.webp" x="${-260 * view.frame}" width="1300" height="210"/></g>`;
+  const figure = rigged && !tailored ? `
       <g data-kiwi-leg="left"><g clip-path="url(#kiwi-left-leg)"><use href="#kiwi-character-art"/></g></g>
       <g data-kiwi-leg="right"><g clip-path="url(#kiwi-right-leg)"><use href="#kiwi-character-art"/></g></g>
       <g clip-path="url(#kiwi-torso)"><use href="#kiwi-character-art"/></g>
@@ -446,7 +451,7 @@ function mountHomeWardrobe() {
   const clothes = kiwiClothes(readKiwiShop().equipped);
   if (!requiresWardrobeModel(clothes) || !window.kiwiWardrobe) return;
   const picture = app.querySelector('.kiwi-shop-stage');
-  const model = window.createKiwiTurntable?.();
+  const model = window.createPaintedKiwiPreview?.();
   if (!model) return;
   void model.fit(clothes).then(ready => {
     if (!ready || !picture?.isConnected || !model.draw(KIWI_PLAY_VIEW)) return;
@@ -464,13 +469,12 @@ function mountKiwiShop() {
   let category = 'clothing';
   let preview = '';
   let clothingFilter = 'all';
-  let hasTurned = false;
   let angle = KIWI_PLAY_VIEW;
   let drag;
   let motionFrame = 0;
   let stageVersion = 0;
   let fittedModel = false;
-  const model = window.kiwiWardrobe && window.createKiwiTurntable?.();
+  const model = window.kiwiWardrobe && window.createPaintedKiwiPreview?.();
   let fallbackAngle = KIWI_PLAY_VIEW;
   app.innerHTML = `<a href="#home">← Home</a>
     <div class="kiwi-shop-header"><div><h1>Kiwi Shop</h1><p>Spend XP earned in lessons to customise your kiwi.</p></div>
@@ -562,26 +566,23 @@ function mountKiwiShop() {
       return;
     }
     const clothes = kiwiClothes(kiwiOutfit(shop.equipped,preview));
-    const showModel = hasTurned || requiresWardrobeModel(clothes);
-    if (!showModel && kind) animateFlat(kind);
     void model.fit(clothes).then(ready => {
       if (version !== stageVersion || !stage.isConnected) return;
       if (!ready || !model.draw(angle)) {
-        if (kind && showModel) animateFlat(kind);
+        if (kind) animateFlat(kind);
         return;
       }
-      model.canvas.hidden = !(hasTurned || showModel);
+      model.canvas.hidden = false;
       picture.insertBefore(model.canvas, picture.querySelector('svg'));
       picture.classList.toggle('has-kiwi-model',!model.canvas.hidden);
       fittedModel = true;
-      if (kind && showModel) animateModel(kind);
+      if (kind) animateModel(kind);
     });
   }
 
   turntable.addEventListener('click', event => {
     const button = event.target.closest('[data-turn]');
     if (!button) return;
-    hasTurned = true;
     setAngle(Math.round(angle)+Number(button.dataset.turn));
   });
   stage.addEventListener('pointerdown', event => {
@@ -595,8 +596,7 @@ function mountKiwiShop() {
   stage.addEventListener('pointermove', event => {
     if (drag?.id !== event.pointerId) return;
     const distance = event.clientX-drag.x;
-    if (Math.abs(distance)<3 && !hasTurned) return;
-    hasTurned = true;
+    if (Math.abs(distance)<2 && angle === drag.start) return;
     setAngle(drag.start+distance/dragStep);
   });
   stage.addEventListener('lostpointercapture', () => {
