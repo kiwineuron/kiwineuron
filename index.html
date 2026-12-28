@@ -356,7 +356,7 @@ function shopBalance(shop) {
   return Math.max(0, done.length * XP_PER_PRACTICE - spent);
 }
 
-function kiwiShopStage(equipped, preview = '', angle = KIWI_PLAY_VIEW) {
+function kiwiShopStage(equipped, preview = '', angle = KIWI_PLAY_VIEW, scrubbing = false) {
   const outfit = {...equipped};
   if (preview) outfit[shopItems[preview].category] = preview;
   const view = kiwiViews[angle];
@@ -372,7 +372,7 @@ function kiwiShopStage(equipped, preview = '', angle = KIWI_PLAY_VIEW) {
   const art = original
     ? '<image id="kiwi-character-art" href="./kiwi-mascot-character.webp" x="10" y="20" width="240" height="177" preserveAspectRatio="xMidYMax meet"/>'
     : `<g id="kiwi-character-art"><image href="./kiwi-turntable-${outfitName}.webp" x="${-260 * view.frame}" width="1300" height="210"/></g>`;
-  const figure = rigged ? `
+  const figure = scrubbing ? `<g data-turn-layer="0"><image/></g><g data-turn-layer="1"><image/></g>` : rigged ? `
       <g data-kiwi-leg="left"><g clip-path="url(#kiwi-left-leg)"><use href="#kiwi-character-art"/></g></g>
       <g data-kiwi-leg="right"><g clip-path="url(#kiwi-right-leg)"><use href="#kiwi-character-art"/></g></g>
       <g clip-path="url(#kiwi-torso)"><use href="#kiwi-character-art"/></g>
@@ -380,7 +380,7 @@ function kiwiShopStage(equipped, preview = '', angle = KIWI_PLAY_VIEW) {
     : `<g${view.mirror ? ' transform="translate(260 0) scale(-1 1)"' : ''}><use href="#kiwi-character-art"/></g>`;
   const prop = outfit.prop ? `<span class="kiwi-shop-prop" aria-hidden="true">${shopItems[outfit.prop].icon}</span>` : '';
   const treat = outfit.treat ? `<text x="198" y="154" text-anchor="middle" dominant-baseline="central" font-size="25" aria-hidden="true">${shopItems[outfit.treat].icon}</text>` : '';
-  return `<div class="kiwi-shop-stage" data-kiwi-background="${outfit.background || ''}">
+  return `<div class="kiwi-shop-stage" data-kiwi-background="${outfit.background || ''}" data-kiwi-outfit="${outfitName}">
     <span class="kiwi-shop-shadow" aria-hidden="true"></span>
     <svg viewBox="0 0 260 210" role="img" aria-label="Illustrated brown kiwi">
       <defs>
@@ -403,6 +403,8 @@ function mountKiwiShop() {
   let preview = '';
   let angle = KIWI_PLAY_VIEW;
   let drag;
+  let scrub;
+  let turnFrame = 0;
   app.innerHTML = `<a href="#home">← Home</a>
     <div class="kiwi-shop-header"><div><h1>Kiwi Shop</h1><p>Spend XP earned in lessons to customise your kiwi.</p></div>
     <span class="pill" id="kiwi-shop-balance"></span></div>
@@ -427,21 +429,75 @@ function mountKiwiShop() {
   const categories = app.querySelector('.kiwi-shop-categories');
   const turntable = app.querySelector('.kiwi-shop-turntable');
   const angleLabel = app.querySelector('#kiwi-shop-angle');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const dragStep = 32;
   // The outfit atlases are small and shared by all the views. Preload once per visit.
   for (const name of ['bare', 'raincoat', 'scarf']) {
     const image = new Image();
     image.src = `./kiwi-turntable-${name}.webp`;
   }
 
+  const wrapAngle = position => (position % kiwiViews.length + kiwiViews.length) % kiwiViews.length;
+
   function renderStage() {
+    if (turnFrame) cancelAnimationFrame(turnFrame);
+    turnFrame = 0;
+    scrub = undefined;
     stage.innerHTML = kiwiShopStage(shop.equipped, preview, angle);
     angleLabel.textContent = kiwiViews[angle].label;
   }
 
   function turn(steps) {
     if (!steps) return;
-    angle = (angle + steps % kiwiViews.length + kiwiViews.length) % kiwiViews.length;
+    angle = wrapAngle(angle + steps);
     renderStage();
+  }
+
+  function showTurnPose(layer, position, opacity) {
+    const index = wrapAngle(position);
+    if (layer.dataset.pose !== String(index)) {
+      const view = kiwiViews[index];
+      const outfit = layer.closest('.kiwi-shop-stage').dataset.kiwiOutfit;
+      const original = outfit === 'bare' && index === KIWI_PLAY_VIEW;
+      const image = layer.querySelector('image');
+      image.setAttribute('href', original ? './kiwi-mascot-character.webp' : `./kiwi-turntable-${outfit}.webp`);
+      image.setAttribute('x', original ? 10 : -260 * view.frame);
+      image.setAttribute('y', original ? 20 : 0);
+      image.setAttribute('width', original ? 240 : 1300);
+      image.setAttribute('height', original ? 177 : 210);
+      image.setAttribute('preserveAspectRatio', original ? 'xMidYMax meet' : 'xMidYMid meet');
+      layer.setAttribute('transform', view.mirror ? 'translate(260 0) scale(-1 1)' : '');
+      layer.dataset.pose = index;
+    }
+    layer.setAttribute('opacity', opacity);
+  }
+
+  function stepScrub(timestamp) {
+    turnFrame = 0;
+    if (!scrub || !stage.isConnected) return;
+    const elapsed = scrub.time === undefined ? 16 : timestamp - scrub.time;
+    scrub.time = timestamp;
+    const difference = scrub.target - scrub.position;
+    scrub.position = Math.abs(difference) < .005
+      ? scrub.target
+      : scrub.position + difference * (1 - Math.exp(-Math.min(elapsed, 40) / 24));
+    const lower = Math.floor(scrub.position);
+    // Blend over the middle of each step so the two outlines are only briefly visible together.
+    const fraction = Math.min(1, Math.max(0, (scrub.position - lower - .24) / .52));
+    const blend = fraction * fraction * (3 - 2 * fraction);
+    showTurnPose(scrub.layers[0], lower, 1 - blend);
+    showTurnPose(scrub.layers[1], lower + 1, blend);
+    const nearest = wrapAngle(Math.round(scrub.position));
+    if (angle !== nearest) {
+      angle = nearest;
+      angleLabel.textContent = kiwiViews[angle].label;
+    }
+    if (scrub.position !== scrub.target) turnFrame = requestAnimationFrame(stepScrub);
+    else if (!drag) renderStage();
+  }
+
+  function queueScrub() {
+    if (!turnFrame) turnFrame = requestAnimationFrame(stepScrub);
   }
 
   turntable.addEventListener('click', event => {
@@ -450,20 +506,37 @@ function mountKiwiShop() {
   });
   stage.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0) return;
-    drag = {id: event.pointerId, x: event.clientX};
+    drag = {id: event.pointerId, x: event.clientX, start: scrub?.position ?? angle};
+    if (scrub) scrub.target = scrub.position;
     stage.setPointerCapture(event.pointerId);
     stage.classList.add('is-turning');
   });
   stage.addEventListener('pointermove', event => {
     if (drag?.id !== event.pointerId) return;
-    const steps = Math.trunc((event.clientX - drag.x) / 32);
-    if (!steps) return;
-    drag.x += steps * 32;
-    turn(steps);
+    const distance = event.clientX - drag.x;
+    if (reducedMotion.matches) {
+      const steps = Math.trunc(distance / dragStep);
+      drag.x += steps * dragStep;
+      turn(steps);
+      return;
+    }
+    if (!scrub) {
+      if (Math.abs(distance) < 3) return;
+      stage.innerHTML = kiwiShopStage(shop.equipped, preview, angle, true);
+      scrub = {position: angle, target: angle, layers: stage.querySelectorAll('[data-turn-layer]')};
+      showTurnPose(scrub.layers[0], angle, 1);
+      showTurnPose(scrub.layers[1], angle + 1, 0);
+    }
+    scrub.target = drag.start + distance / dragStep;
+    queueScrub();
   });
   stage.addEventListener('lostpointercapture', () => {
     drag = undefined;
     stage.classList.remove('is-turning');
+    if (scrub) {
+      scrub.target = Math.round(scrub.target);
+      queueScrub();
+    }
   });
 
   function updateShop(animate = false) {
@@ -484,7 +557,7 @@ function mountKiwiShop() {
         <button type="button" data-shop-buy="${id}" aria-label="${owned ? action + ' ' + item.name : 'Buy ' + item.name + ' for ' + item.price + ' XP'}" ${!owned && available < item.price ? 'disabled' : ''}>${action}</button></div></article>`;
     }).join('');
 
-    if (!animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!animate || reducedMotion.matches) return;
     const active = preview || shop.equipped[category];
     if (category === 'treat' && active) {
       void window.kiwiMotion?.peck(stage, 'translate(14px, 8px) rotate(43deg)');
