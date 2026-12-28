@@ -133,9 +133,32 @@
     }
   ];
 
+  const everydayUses = [
+    'get a quick starting point when you’re stuck on a household task, a hobby, or a practical question.',
+    'keep the context in the same chat while you narrow down what to do next.',
+    'make unfamiliar advice easier to follow when the explanation gets too technical.',
+    'turn a broad idea into an example you can picture or try at home.',
+    'ask for a list you can check off or a table you can compare at a glance.',
+    'correct a wrong assumption quickly so the next answer fits your situation.',
+    'improve the original question when you realise you left out a detail.',
+    'get an alternative wording or explanation when the first version is hard to use.',
+    'keep a useful instruction, recipe step, or idea in the notes you already use.',
+    'start a new chat for a different task so old details don’t carry over.',
+    'pick up a plan you’ve already started without typing the background again.',
+    'give recurring plans clear names so you can spot them in your history.',
+    'find a recipe, checklist, or earlier plan when you remember a word from it.',
+    'separate your goal from your constraints so a detailed request is easier to read.',
+    'stop a long or off-track reply and make your next instruction clearer.',
+    'check opening hours or other changing details, then confirm them on the official page.',
+    'pull out an action list from sample notes instead of reading through them again.',
+    'sketch a first idea for a hobby project, card, or event flyer.',
+    'try a one-off question that you don’t need in your usual chat list.',
+    'ask and refine one practical question the same way you would with a helpful person.'
+  ];
+
   const storageKey = 'kiwineuron-chatgpt-lab-v2';
   const maxLength = 900;
-  const sampleNotes = 'Meeting notes\nSam will update the opening-hours page by Friday.\nAri will check the quote template on Tuesday.\nThe team will confirm the new logo next week.';
+  const sampleNotes = 'Weekend project notes\nSam will check the shed measurements by Friday.\nAri will pick up the supplies on Saturday morning.\nThe paint colour still needs to be confirmed.';
   const sampleReply = 'Leaves look green because they contain chlorophyll. In autumn, some plants make less chlorophyll, so other colours become easier to see.';
   const eventNames = {
     send: 'Send a message in the practice chat.',
@@ -209,7 +232,7 @@
   }
 
   function sampleAnswer(run, text, alternate = false) {
-    if (run.mode === 'file') return 'From the sample notes: Sam will update the opening-hours page by Friday. Ari will check the quote template on Tuesday. The logo still needs confirmation.';
+    if (run.mode === 'file') return 'From the sample notes: Sam will check the shed measurements by Friday. Ari will pick up supplies on Saturday morning. The paint colour still needs confirmation.';
     if (run.mode === 'search') return 'Sample search response: opening hours and other time-sensitive details can change. In ChatGPT Search, look for a source link, open the official page and check when it was updated.';
     if (run.mode === 'images') return `Sample image brief: “${words(text, 18)}”. In the dedicated images lesson, you’ll build on a brief like this by specifying style and composition.`;
     if (/\b(simple|simpler|plain|beginner|jargon)\b/i.test(text)) return 'In simple words: the green colour in some leaves fades, so yellows and oranges are easier to see.';
@@ -282,14 +305,14 @@
     }
 
     function render(focusTarget) {
-      const main = lessonBanner('ChatGPT basics', 'Try the tools in a practice chat. Your work saves on this device.', earned || progress.finished);
+      const main = lessonBanner('ChatGPT basics', 'Get something useful done while learning the chat tools. Your work saves on this device.', earned || progress.finished);
       if (progress.finished) {
         app.innerHTML = `<section class="lesson lesson-adventure basics-practice">${main}
           <div class="card lesson-complete">
             <h2 tabindex="-1">Lesson complete</h2>
-            <p>You practised 20 activities. Next, work on writing better prompts.</p>
+            <p>You practised 20 ways to ask, refine, and reuse everyday answers. Next, turn a rough request into a useful plan.</p>
             <div class="basics-actions">
-              <a class="basics-primary" href="#lesson-1">Continue to Writing better prompts →</a>
+              <a class="basics-primary" href="#chapter-2">Next chapter →</a>
               <button class="basics-secondary" type="button" data-action="review">Review activities</button>
             </div>
           </div>
@@ -322,6 +345,7 @@
             <div class="card basics-task">
               <h2 class="basics-question" tabindex="-1">${activity.title}</h2>
               <p>${activity.task}</p>
+              <p class="lesson-use-case"><strong>Use it to</strong> ${everydayUses[progress.step]}</p>
               <details class="basics-example"><summary>See an example</summary><p>${escape(activity.hint)}</p>
                 ${canLoadExample ? '<button type="button" class="basics-secondary" data-action="use-example">Load example into chat</button>' : ''}
               </details>
@@ -364,7 +388,7 @@
           <form class="lab-compose">
             <div class="lab-tool-area">
               <button type="button" class="basics-secondary" data-action="tools" aria-expanded="${toolsOpen}">Tools</button>
-              ${run.mode ? `<span class="lab-chip">${{search:'Search',file:'Meeting notes.txt',images:'Images'}[run.mode]}</span>
+              ${run.mode ? `<span class="lab-chip">${{search:'Search',file:'Weekend plans.txt',images:'Images'}[run.mode]}</span>
                 <button type="button" class="basics-secondary" data-action="clear-tool">Clear tool</button>` : ''}
               ${toolsOpen ? '<div class="lab-tools"><button type="button" class="basics-secondary" data-action="tool" data-mode="search">Search</button><button type="button" class="basics-secondary" data-action="tool" data-mode="file">Sample file</button><button type="button" class="basics-secondary" data-action="tool" data-mode="images">Images</button></div>' : ''}
             </div>
@@ -751,7 +775,7 @@
             </button>`).join('')}
           </div>
           <p class="lesson-check-feedback" id="feedback" role="status"></p>
-          <button type="button" id="next" hidden>Continue →</button>
+          <button type="button" id="next" hidden>Next chapter →</button>
         </section>
       </div>
     </section>`;

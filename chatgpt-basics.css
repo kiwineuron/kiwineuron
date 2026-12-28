@@ -229,6 +229,13 @@
 }
 .lesson-adventure .basics-task,
 .lesson-adventure .lesson-check { border-top: 4px solid var(--trail-pop); }
+.lesson-adventure .lesson-use-case {
+  padding: .65rem .7rem;
+  background: #f7f9ee;
+  border-radius: .65rem;
+  color: #32553b;
+  font-size: .9rem;
+}
 .lesson-adventure h2 { letter-spacing: -.025em; }
 .lesson-adventure .basics-progress {
   position: relative;
