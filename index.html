@@ -1,4 +1,37 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="visitor-map-api" content="https://kiwineuron-check-ins.jfscherer107.workers.dev/api/weekly-visits"><meta name="leaderboard-api" content="https://kiwineuron-check-ins.jfscherer107.workers.dev/api/leaderboard"><title>KiwiNeuron — Learn AI by doing</title><style>*{box-sizing:border-box}body{margin:0;background:#f8f6ef;color:#172c25;font:16px/1.6 system-ui,sans-serif}header,main,footer{max-width:1120px;margin:auto;padding:24px}header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}nav{display:flex;gap:20px;align-items:center}a{color:inherit}button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 20px;background:#174c36;color:white;font-weight:650}button:hover{background:#286b4b}button:focus-visible,a:focus-visible{outline:3px solid #83ad51;outline-offset:4px}.brand{font-size:25px;font-weight:800;letter-spacing:-1px}.hero{display:grid;grid-template-columns:1.3fr 1fr;align-items:center;gap:30px;padding:48px 0}.eyebrow{letter-spacing:2px;font-size:12px;font-weight:800;color:#46703a}h1{font-size:clamp(38px,6vw,68px);line-height:1.08;letter-spacing:-2px;margin:15px 0}h2{line-height:1.2}p{max-width:65ch}.mascot{background:#e5ebd7;border-radius:32px;text-align:center;padding:24px}.mascot svg{width:75%;max-width:260px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.card{background:white;border:1px solid #e1e4d9;border-radius:18px;padding:22px}.muted{color:#52645b}.pill{background:#e2ead5;border-radius:30px;padding:8px 14px;font-weight:700}
+.course-price-entry { display: flex; justify-content: flex-end; }
+.course-price-entry button, .course-price-actions button { padding: .5rem .85rem; font-size: .9rem; }
+.course-price-entry button, .course-price-close { background: #e5ebd7; color: #174c36; }
+.course-price-entry button:hover, .course-price-close:hover { background: #d3dfc2; }
+.course-price-dialog {
+  width: min(30rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  padding: clamp(1rem, 5vw, 1.6rem);
+  border: 1px solid #ccd7c9;
+  border-radius: 18px;
+  background: #f8f6ef;
+  color: #172c25;
+}
+.course-price-dialog::backdrop { background: #172c257a; }
+.course-price-dialog h2 { margin: 0 0 .6rem; }
+.course-price-dialog p { margin: .6rem 0; }
+.course-price-dialog label { display: block; margin-top: 1rem; font-weight: 700; }
+.course-price-dialog textarea {
+  display: block;
+  width: 100%;
+  min-height: 7rem;
+  margin-top: .35rem;
+  padding: .65rem .75rem;
+  border: 1px solid #aebfae;
+  border-radius: .65rem;
+  background: white;
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+.course-price-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+.course-price-dialog .course-price-status { margin: 0; }
+
 .kiwi-progress {
   position: relative;
   height: 3.75rem;
@@ -141,6 +174,18 @@
 <link rel="stylesheet" href="./course-chapters.css?v=resume-1">
 <link rel="stylesheet" href="./leaderboard.css?v=1">
 <header><a class="brand" href="#home" style="text-decoration:none">KiwiNeuron</a><nav><a href="#home">Home</a><a href="#learn">Chapters</a><a href="#leaderboard">Leaderboard</a><span class="pill" id="xp">0 XP</span></nav></header><main id="app"></main><footer>KiwiNeuron · Independent AI education. Not affiliated with OpenAI. Progress is stored on this device.</footer>
+<dialog id="course-price" class="course-price-dialog" aria-labelledby="course-price-title">
+  <h2 id="course-price-title">How much is this course?</h2>
+  <p><strong>Course pricing will be announced in New Zealand dollars (NZD).</strong></p>
+  <p>Try a quick currency conversion with ChatGPT Free. In the message box, type <kbd>@</kbd> and choose <strong>Web search</strong>, or open the <strong>+</strong> menu and choose <strong>Web search</strong>. Paste the prompt and replace the example amount and currency with your own.</p>
+  <label for="course-price-prompt">Example prompt</label>
+  <textarea id="course-price-prompt" rows="4" readonly>Search the web for the latest exchange rate and convert 50 NZD to AUD. Give me the approximate amount, the date of the rate, and a link to the source.</textarea>
+  <div class="course-price-actions">
+    <button id="copy-course-price-prompt" type="button" autofocus>Copy prompt</button>
+    <form method="dialog"><button class="course-price-close" type="submit">Close</button></form>
+  </div>
+  <p class="course-price-status muted" id="course-price-status" role="status"></p>
+</dialog>
 <script src="./chatgpt-basics.js?v=practical-1"></script>
 <script src="./course-chapters.js?v=resume-1"></script>
 <script src="./kiwi-feed.js?v=2"></script>
@@ -228,7 +273,32 @@ if(window.mountKiwiTopicLesson){
   });
   return;
 }
-let l=lessons[n];app.innerHTML=`<section class="lesson"><a href="#learn">← All lessons</a><p class="eyebrow">LESSON ${n+1} OF ${lessons.length}</p><h1 style="font-size:42px">${l[0]}</h1><p>${l[2]}</p><div class="card basics-practice basics-activity"><h2>Try it yourself</h2><p>Write your own prompt and get feedback here.</p><details class="basics-example"><summary>See an example</summary><div class="prompt">${l[3]}</div></details><div id="lesson-practice"></div></div><h2>Quick check</h2><p>${l[4]}</p>${l[5].map((o,i)=>`<button class="option" data-i="${i}">${o}</button>`).join('')}<p id="feedback" role="status"></p><button id="next" hidden>Continue →</button></section>`;window.mountKiwiLessonPractice?.(document.querySelector('#lesson-practice'),n);document.querySelectorAll('.option').forEach(b=>b.onclick=()=>{if(Number(b.dataset.i)===l[6]){completeLesson(n);document.querySelector('#feedback').textContent='Correct! Great work. Lesson complete.';document.querySelector('#next').hidden=false;document.querySelectorAll('.option').forEach(x=>x.disabled=true)}else{document.querySelector('#feedback').textContent='Not quite. Review the explanation and try again.'}});document.querySelector('#next').onclick=()=>location.hash=n+1<lessons.length?'lesson-'+(n+1):'learn';return}let cards=lessons.map((l,i)=>`<article class="card"><p class="eyebrow">LESSON ${i+1} · ${done.includes(i)?'COMPLETE':'100 XP'}</p><h2>${l[0]}</h2><p class="muted">${l[1]}</p><button onclick="location.hash='lesson-${i}'">${done.includes(i)?'Review':'Start lesson'} →</button></article>`).join('');const chapterCount=window.kiwiCourse?.count??10;const chaptersDone=window.kiwiCourse?.progress(done)??0;const chapterMarkup=route==='home'?window.kiwiCourse?.overview(done)??'':window.kiwiCourse?.catalogue(done)||`<h2>Explore lessons</h2><div class="grid">${cards}</div>`;app.innerHTML=(route==='home'?`<section class="hero course-hero"><div><h1>Learn ChatGPT by doing</h1><p>Use ChatGPT Free to make everyday tasks easier, save time at work, and learn or create something new.</p><button onclick="location.hash='learn'">Explore chapters →</button></div><div class="mascot">${kiwi}<p>I'm your little guide to the world of AI.</p></div></section>`:'<h1 style="font-size:42px">Your learning journey</h1>')+`<section class="card"><h2>Your progress</h2><p>${chaptersDone} of ${chapterCount} chapters completed</p>${renderKiwiProgress(chaptersDone, chapterCount)}</section>`+chapterMarkup;window.mountKiwiFeed?.(app)}window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});render();
+let l=lessons[n];app.innerHTML=`<section class="lesson"><a href="#learn">← All lessons</a><p class="eyebrow">LESSON ${n+1} OF ${lessons.length}</p><h1 style="font-size:42px">${l[0]}</h1><p>${l[2]}</p><div class="card basics-practice basics-activity"><h2>Try it yourself</h2><p>Write your own prompt and get feedback here.</p><details class="basics-example"><summary>See an example</summary><div class="prompt">${l[3]}</div></details><div id="lesson-practice"></div></div><h2>Quick check</h2><p>${l[4]}</p>${l[5].map((o,i)=>`<button class="option" data-i="${i}">${o}</button>`).join('')}<p id="feedback" role="status"></p><button id="next" hidden>Continue →</button></section>`;window.mountKiwiLessonPractice?.(document.querySelector('#lesson-practice'),n);document.querySelectorAll('.option').forEach(b=>b.onclick=()=>{if(Number(b.dataset.i)===l[6]){completeLesson(n);document.querySelector('#feedback').textContent='Correct! Great work. Lesson complete.';document.querySelector('#next').hidden=false;document.querySelectorAll('.option').forEach(x=>x.disabled=true)}else{document.querySelector('#feedback').textContent='Not quite. Review the explanation and try again.'}});document.querySelector('#next').onclick=()=>location.hash=n+1<lessons.length?'lesson-'+(n+1):'learn';return}let cards=lessons.map((l,i)=>`<article class="card"><p class="eyebrow">LESSON ${i+1} · ${done.includes(i)?'COMPLETE':'100 XP'}</p><h2>${l[0]}</h2><p class="muted">${l[1]}</p><button onclick="location.hash='lesson-${i}'">${done.includes(i)?'Review':'Start lesson'} →</button></article>`).join('');const chapterCount=window.kiwiCourse?.count??10;const chaptersDone=window.kiwiCourse?.progress(done)??0;const chapterMarkup=route==='home'?window.kiwiCourse?.overview(done)??'':window.kiwiCourse?.catalogue(done)||`<h2>Explore lessons</h2><div class="grid">${cards}</div>`;app.innerHTML=(route==='home'?`<div class="course-price-entry"><button type="button" id="show-course-price" aria-haspopup="dialog">How much is this course?</button></div><section class="hero course-hero"><div><h1>Learn ChatGPT by doing</h1><p>Use ChatGPT Free to make everyday tasks easier, save time at work, and learn or create something new.</p><button onclick="location.hash='learn'">Explore chapters →</button></div><div class="mascot">${kiwi}<p>I'm your little guide to the world of AI.</p></div></section>`:'<h1 style="font-size:42px">Your learning journey</h1>')+`<section class="card"><h2>Your progress</h2><p>${chaptersDone} of ${chapterCount} chapters completed</p>${renderKiwiProgress(chaptersDone, chapterCount)}</section>`+chapterMarkup;window.mountKiwiFeed?.(app)}window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});render();
+const coursePriceDialog = document.querySelector('#course-price');
+const coursePricePrompt = document.querySelector('#course-price-prompt');
+const coursePriceStatus = document.querySelector('#course-price-status');
+
+app.addEventListener('click', event => {
+  if (event.target.id !== 'show-course-price') return;
+  coursePriceStatus.textContent = '';
+  coursePriceDialog.showModal();
+});
+
+document.querySelector('#copy-course-price-prompt').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(coursePricePrompt.value);
+    coursePriceStatus.textContent = 'Prompt copied.';
+  } catch {
+    coursePricePrompt.focus();
+    coursePricePrompt.select();
+    coursePriceStatus.textContent = 'Prompt selected. Copy it using your device’s copy command.';
+  }
+});
+
+window.addEventListener('hashchange', () => {
+  if (coursePriceDialog.open) coursePriceDialog.close();
+});
+
 if (location.hash !== '#leaderboard') window.kiwiLeaderboard?.sync(done).catch(() => {});
 </script>
 <script type="module" src="./visitor-map.js?v=globe-name-1"></script>
