@@ -94,8 +94,15 @@
 .course-track-heading p, .course-outcome p { margin: .2rem 0 0; line-height: 1.45; }
 .course-track .course-order, .course-detail[data-track] .course-order { color: var(--track-ink); }
 .course-track .course-card { min-height: 9.8rem; }
+.course-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .9rem;
+}
+.course-overview-grid .course-track-summary { margin: 0; }
+.course-overview-range { font-size: .88rem; font-weight: 750; }
 @media (max-width: 630px) {
-  .course-grid { grid-template-columns: 1fr; }
+  .course-grid, .course-overview-grid { grid-template-columns: 1fr; }
   .course-card, .course-track .course-card { min-height: auto; }
   .course-detail .course-order { margin-top: .85rem; }
 }

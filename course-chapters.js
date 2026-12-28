@@ -232,6 +232,23 @@
     </li>`;
   }
 
+  function overview() {
+    return `<section class="course-catalogue" aria-labelledby="course-overview-title">
+      <div class="course-header"><h2 id="course-overview-title">Course overview</h2></div>
+      <div class="course-overview-grid">
+        ${tracks.map(track => {
+          const first = chapters.indexOf(track.chapters[0]) + 1;
+          const last = first + track.chapters.length - 1;
+          return `<div class="course-track-summary course-track-heading" data-track="${track.theme}">
+            <h3>${track.title}</h3>
+            <p class="course-overview-range">Chapters ${first}–${last}</p>
+            <p>${track.description}</p>
+          </div>`;
+        }).join('')}
+      </div>
+    </section>`;
+  }
+
   function catalogue(completed) {
     return `<section class="course-catalogue" aria-labelledby="course-title">
       <div class="course-header">
@@ -283,5 +300,5 @@
     </section>`;
   }
 
-  window.kiwiCourse = {catalogue, chapterPage, count, progress, nextChapterForPractice};
+  window.kiwiCourse = {overview, catalogue, chapterPage, count, progress, nextChapterForPractice};
 })();
