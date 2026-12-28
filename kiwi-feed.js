@@ -1,7 +1,48 @@
 (() => {
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-  const upright = 'translateY(0) rotate(0)';
-  const peck = 'translateY(1px) rotate(24deg)';
+  const resting = 'translate(0, 0) rotate(0)';
+
+  async function play(part, frames, options) {
+    if (!part?.animate) return;
+    try {
+      await part.animate(frames, options).finished;
+    } catch (error) {
+      if (error.name !== 'AbortError') throw error;
+    }
+  }
+
+  async function dance(root, step) {
+    const left = root.querySelector('[data-kiwi-leg="left"]');
+    const right = root.querySelector('[data-kiwi-leg="right"]');
+    const shuffle = step === 'shuffle';
+    const lift = shuffle ? 5 : 9;
+    const reach = shuffle ? 7 : 2;
+    function steps(direction, start) {
+      const footUp = `translate(${direction * reach}px, -${lift}px) rotate(${direction * 13}deg)`;
+      return [
+        {transform: resting, offset: 0},
+        {transform: resting, offset: start},
+        {transform: footUp, offset: start + .13},
+        {transform: resting, offset: start + .21},
+        {transform: footUp, offset: start + .63},
+        {transform: resting, offset: start + .71},
+        {transform: resting, offset: 1}
+      ];
+    }
+    const timing = {duration: 760, easing: 'ease-in-out'};
+    await Promise.all([play(left, steps(-1, .01), timing), play(right, steps(1, .26), timing)]);
+  }
+
+  async function peck(root, dip, onContact = () => {}) {
+    const head = root.querySelector('[data-kiwi-head]');
+    await play(head, [{transform: resting}, {transform: dip}], {duration: 230, easing: 'ease-in'});
+    onContact();
+    await play(head, [{transform: dip}, {transform: dip, offset: .25}, {transform: resting}], {
+      duration: 270, easing: 'ease-out'
+    });
+  }
+
+  window.kiwiMotion = {dance, peck};
 
   window.mountKiwiFeed = container => {
     const feed = container.querySelector('.kiwi-progress__feed');
@@ -10,7 +51,6 @@
     const ground = feed.parentElement;
     const path = ground.querySelector('.kiwi-progress__path');
     const bird = path.querySelector('.kiwi-progress__walker');
-    const body = bird.querySelector('svg > g');
     const status = container.querySelector('[data-kiwi-feed-status]');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const pending = [];
@@ -47,13 +87,7 @@
         lastDanced = dance;
         if (dance) {
           bird.classList.add('is-paused');
-          await body.animate([
-            {transform: upright},
-            {transform: 'translateY(-10px) rotate(-9deg)'},
-            {transform: 'translateY(0) rotate(4deg)'},
-            {transform: 'translateY(-7px) rotate(10deg)'},
-            {transform: upright}
-          ], {duration: 650, easing: 'ease-in-out'}).finished;
+          await window.kiwiMotion.dance(bird, 'hop');
           bird.classList.remove('is-paused');
         }
 
@@ -72,19 +106,12 @@
 
         if (!feed.isConnected) break;
         bird.classList.add('is-paused');
-        if (!reducedMotion.matches) {
-          await body.animate([{transform: upright}, {transform: peck}], {
-            duration: 210, easing: 'ease-in'
-          }).finished;
-        }
-
-        apple.remove();
-        status.textContent = 'The kiwi ate the apple.';
-        if (!reducedMotion.matches) {
-          await body.animate([{transform: peck}, {transform: upright}], {
-            duration: 170, easing: 'ease-out'
-          }).finished;
-        }
+        const eat = () => {
+          apple.remove();
+          if (feed.isConnected) status.textContent = 'The kiwi ate the apple.';
+        };
+        if (reducedMotion.matches) eat();
+        else await window.kiwiMotion.peck(bird, 'translate(8px, 12px) rotate(38deg)', eat);
 
         const fraction = travel === 0 ? 0 : target / travel;
         const phase = facing === 1 ? fraction / 2 : 1 - fraction / 2;

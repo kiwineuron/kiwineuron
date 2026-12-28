@@ -33,20 +33,22 @@
   filter: blur(6px);
   pointer-events: none;
 }
+[data-kiwi-leg], [data-kiwi-head] { transform-box: view-box; }
+.kiwi-shop-stage [data-kiwi-leg="left"] { transform-origin: 84px 156px; }
+.kiwi-shop-stage [data-kiwi-leg="right"] { transform-origin: 123px 156px; }
+.kiwi-shop-stage [data-kiwi-head] { transform-origin: 127px 83px; }
 @media (prefers-reduced-motion: no-preference) {
-  .kiwi-shop-link:is(:hover, :focus-visible) .kiwi-shop-stage svg {
-    animation: kiwi-shop-greeting .58s ease-out;
+  .kiwi-shop-link:is(:hover, :focus-visible) [data-kiwi-leg] {
+    animation: kiwi-shop-greeting .24s ease-in-out 2;
   }
+  .kiwi-shop-link:is(:hover, :focus-visible) [data-kiwi-leg="right"] { animation-delay: .12s; }
 }
 @keyframes kiwi-shop-greeting {
-  0%, 100% { transform: translateY(0) rotate(0); }
-  40% { transform: translateY(-7px) rotate(-4deg); }
-  72% { transform: translateY(0) rotate(2deg); }
+  50% { transform: translateY(-5px) rotate(9deg); }
 }
 [data-kiwi-background="sunset"] { --kiwi-habitat: url("./kiwi-habitat-sunset-painted.webp"); }
 [data-kiwi-background="moonlight"] { --kiwi-habitat: url("./kiwi-habitat-moonlight-painted.webp"); }
-.kiwi-shop-prop, .kiwi-shop-treat { position: absolute; bottom: 8%; right: 10%; font-size: clamp(1.65rem, 4vw, 2.8rem); }
-.kiwi-shop-prop { left: 8%; right: auto; }
+.kiwi-shop-prop { position: absolute; bottom: 8%; left: 8%; font-size: clamp(1.65rem, 4vw, 2.8rem); }
 .kiwi-shop-categories { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: .85rem; }
 .kiwi-shop-categories button, .kiwi-shop-preview { background: #e5ebd7; color: #174c36; }
 .kiwi-shop-categories button[aria-pressed="true"], .kiwi-shop-categories button:hover, .kiwi-shop-preview:hover { background: #174c36; color: white; }
@@ -153,11 +155,15 @@
   filter: drop-shadow(0 1px 1px #19351e54);
   animation: kiwi-progress-turn var(--stroll-time) steps(1, end) var(--stroll-offset, 0s) infinite;
 }
-.kiwi-progress__walker svg > g {
-  transform-box: fill-box;
-  transform-origin: center bottom;
+.kiwi-progress__walker [data-kiwi-leg] {
   animation: kiwi-progress-step .36s ease-in-out infinite;
 }
+.kiwi-progress__walker [data-kiwi-leg="left"] { transform-origin: 105px 151px; }
+.kiwi-progress__walker [data-kiwi-leg="right"] {
+  transform-origin: 140px 151px;
+  animation-delay: -.18s;
+}
+.kiwi-progress__walker [data-kiwi-head] { transform-origin: 135px 105px; }
 .kiwi-progress__feed,
 .kiwi-progress__feed:hover {
   position: absolute;
@@ -203,8 +209,8 @@
 .kiwi-progress__walker.is-feeding,
 .kiwi-progress__walker.is-feeding svg { animation: none; }
 .kiwi-progress__walker.is-feeding svg { transform: scaleX(var(--kiwi-facing, 1)); }
-.kiwi-progress__walker.is-feeding svg > g { animation-duration: .17s; }
-.kiwi-progress__walker.is-paused svg > g { animation: none; }
+.kiwi-progress__walker.is-feeding [data-kiwi-leg] { animation-duration: .17s; }
+.kiwi-progress__walker.is-paused [data-kiwi-leg] { animation: none; }
 .kiwi-progress__sr-only {
   position: absolute;
   width: 1px;
@@ -223,11 +229,11 @@
   100% { transform: scaleX(1); }
 }
 @keyframes kiwi-progress-step {
-  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
-  50% { transform: translateY(-1.1px) rotate(1.5deg); }
+  0%, 100% { transform: rotate(-9deg); }
+  50% { transform: translateY(-4px) rotate(9deg); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .kiwi-progress__walker, .kiwi-progress__walker svg, .kiwi-progress__walker svg > g { animation: none; }
+  .kiwi-progress__walker, .kiwi-progress__walker svg, .kiwi-progress__walker [data-kiwi-leg] { animation: none; }
 }
 .lesson{max-width:760px;margin:auto}.option{display:block;width:100%;text-align:left;background:white;color:#173b2b;border:1px solid #ccd7c9;margin:10px 0}.option:hover{background:#e6eedc}.option:disabled{cursor:default}.prompt{white-space:pre-wrap;background:#eef1e7;padding:18px;border-radius:12px}footer{font-size:13px;color:#52645b;border-top:1px solid #ddd} @media(max-width:650px){.hero{grid-template-columns:1fr;padding:20px 0}nav{gap:12px}header,main{padding:18px}}</style>
 <link rel="stylesheet" href="./visitor-map.css?v=globe-1">
@@ -249,7 +255,7 @@
 </dialog>
 <script src="./chatgpt-basics.js?v=practical-1"></script>
 <script src="./course-chapters.js?v=resume-1"></script>
-<script src="./kiwi-feed.js?v=2"></script>
+<script src="./kiwi-feed.js?v=joint-motion-1"></script>
 <script src="./leaderboard.js?v=1"></script>
 <script>
 const lessons = [
@@ -280,7 +286,20 @@ const lessons = [
     'Which file is appropriate for this practice?',
     ['A confidential customer file', 'Sample notes you have permission to share', 'Other people’s passwords'], 1]
 ];
-let done=[];try{done=JSON.parse(localStorage.getItem('kiwi-progress')||'[]');if(!Array.isArray(done))done=[]}catch{};const app=document.querySelector('#app');const kiwi=`<svg viewBox="0 0 260 210" role="img" aria-label="Friendly illustrated kiwi bird"><ellipse cx="130" cy="191" rx="80" ry="9" fill="#c5d2b4"/><path d="M105 161l-9 26m44-26 8 26" stroke="#a97b48" stroke-width="9" stroke-linecap="round"/><path d="M82 187h29m24 0h29" stroke="#a97b48" stroke-width="7" stroke-linecap="round"/><ellipse cx="121" cy="119" rx="68" ry="57" fill="#8e6a49"/><ellipse cx="153" cy="76" rx="43" ry="42" fill="#a68059"/><path d="M185 83Q224 90 247 113Q210 103 181 97" fill="#d3a363"/><circle cx="171" cy="72" r="6" fill="#172c25"/><circle cx="173" cy="70" r="2" fill="white"/><path d="M119 75Q112 23 153 25Q191 25 195 62" fill="none" stroke="#28563d" stroke-width="10"/><rect x="111" y="57" width="19" height="37" rx="9" fill="#42734b"/><path d="M82 123q22 25 49 4" fill="none" stroke="#765437" stroke-width="4" stroke-linecap="round"/></svg>`;
+let done=[];try{done=JSON.parse(localStorage.getItem('kiwi-progress')||'[]');if(!Array.isArray(done))done=[]}catch{};const app=document.querySelector('#app');const progressKiwi = `<svg viewBox="0 0 260 210" role="img" aria-label="Friendly illustrated kiwi bird">
+  <ellipse cx="130" cy="191" rx="80" ry="9" fill="#c5d2b4"/>
+  <g data-kiwi-leg="left"><path d="M105 151l-9 36m-14 0h29" stroke="#a97b48" stroke-width="8" stroke-linecap="round"/></g>
+  <g data-kiwi-leg="right"><path d="M140 151l8 36m-13 0h29" stroke="#a97b48" stroke-width="8" stroke-linecap="round"/></g>
+  <ellipse cx="121" cy="119" rx="68" ry="57" fill="#8e6a49"/>
+  <path d="M82 123q22 25 49 4" fill="none" stroke="#765437" stroke-width="4" stroke-linecap="round"/>
+  <g data-kiwi-head>
+    <ellipse cx="153" cy="76" rx="43" ry="42" fill="#a68059"/>
+    <path d="M185 83Q224 90 247 113Q210 103 181 97" fill="#d3a363"/>
+    <circle cx="171" cy="72" r="6" fill="#172c25"/><circle cx="173" cy="70" r="2" fill="white"/>
+    <path d="M119 75Q112 23 153 25Q191 25 195 62" fill="none" stroke="#28563d" stroke-width="10"/>
+    <rect x="111" y="57" width="19" height="37" rx="9" fill="#42734b"/>
+  </g>
+</svg>`;
 const XP_PER_PRACTICE = 100;
 const SHOP_STORAGE_KEY = 'kiwi-shop-v1';
 const shopCategories = {
@@ -331,8 +350,26 @@ function kiwiShopStage(equipped, preview = '') {
   if (preview) outfit[shopItems[preview].category] = preview;
   const clothing = shopClothing[outfit.clothing] || '';
   const prop = outfit.prop ? `<span class="kiwi-shop-prop" aria-hidden="true">${shopItems[outfit.prop].icon}</span>` : '';
-  const treat = outfit.treat ? `<span class="kiwi-shop-treat" aria-hidden="true">${shopItems[outfit.treat].icon}</span>` : '';
-  return `<div class="kiwi-shop-stage" data-kiwi-background="${outfit.background || ''}"><span class="kiwi-shop-shadow" aria-hidden="true"></span><svg viewBox="0 0 260 210" role="img" aria-label="Illustrated brown kiwi"><image href="./kiwi-mascot-character.webp" x="10" y="20" width="240" height="177" preserveAspectRatio="xMidYMax meet"/>${clothing}</svg>${prop}${treat}</div>`;
+  const treat = outfit.treat ? `<text x="198" y="154" text-anchor="middle" dominant-baseline="central" font-size="25" aria-hidden="true">${shopItems[outfit.treat].icon}</text>` : '';
+  return `<div class="kiwi-shop-stage" data-kiwi-background="${outfit.background || ''}">
+    <span class="kiwi-shop-shadow" aria-hidden="true"></span>
+    <svg viewBox="0 0 260 210" role="img" aria-label="Illustrated brown kiwi">
+      <defs>
+        <image id="kiwi-character-art" href="./kiwi-mascot-character.webp" x="10" y="20" width="240" height="177" preserveAspectRatio="xMidYMax meet"/>
+        <clipPath id="kiwi-left-leg"><path d="M72 151h38v51H53v-23z"/></clipPath>
+        <clipPath id="kiwi-right-leg"><path d="M112 151h38l23 51h-60z"/></clipPath>
+        <clipPath id="kiwi-torso"><path d="M0 0h96v68q24 28 55 23l14-1 16 15v62H0z"/></clipPath>
+        <clipPath id="kiwi-head"><path d="M86 12h164v80h-91q-20 12-43-6-15-9-15-19l-5-14z"/></clipPath>
+      </defs>
+      <g data-kiwi-leg="left"><g clip-path="url(#kiwi-left-leg)"><use href="#kiwi-character-art"/></g></g>
+      <g data-kiwi-leg="right"><g clip-path="url(#kiwi-right-leg)"><use href="#kiwi-character-art"/></g></g>
+      <g clip-path="url(#kiwi-torso)"><use href="#kiwi-character-art"/></g>
+      <g data-kiwi-head><g clip-path="url(#kiwi-head)"><use href="#kiwi-character-art"/></g></g>
+      ${clothing}
+      ${treat}
+    </svg>
+    ${prop}
+  </div>`;
 }
 
 function mountKiwiShop() {
@@ -374,13 +411,12 @@ function mountKiwiShop() {
 
     if (!animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const active = preview || shop.equipped[category];
-    const moves = {
-      hop: ['translateY(0)', 'translateY(-15px)', 'translateY(0)', 'translateY(-10px)', 'translateY(0)'],
-      shuffle: ['rotate(0)', 'translateX(-10px) rotate(-8deg)', 'translateX(10px) rotate(8deg)', 'rotate(0)'],
-      peck: ['rotate(0)', 'translateX(8px) rotate(16deg)', 'rotate(0)']
-    };
-    const transforms = moves[category === 'treat' && active ? 'peck' : active];
-    if (transforms) stage.querySelector('svg').animate?.(transforms.map(transform => ({transform})), {duration: 760, easing: 'ease-in-out'});
+    if (category === 'treat' && active) {
+      void window.kiwiMotion?.peck(stage, 'translate(14px, 8px) rotate(43deg)');
+    }
+    if (category === 'dance' && active) {
+      void window.kiwiMotion?.dance(stage, active);
+    }
   }
 
   categories.addEventListener('click', event => {
@@ -434,13 +470,12 @@ function mountKiwiShop() {
 
 function renderKiwiProgress(done, total) {
   const growth = done / total * 100;
-  const bird = kiwi.replace('><ellipse', '><g><ellipse').replace('</svg>', '</g></svg>');
   return `<progress class="kiwi-progress__sr-only" aria-label="Chapter progress" value="${done}" max="${total}"></progress>
   <div class="kiwi-progress">
     ${done > 0 ? `<div class="kiwi-progress__grown" style="--growth:${growth}%;--stroll-time:${4 + done * 2.25}s">
       <div class="kiwi-progress__grass" aria-hidden="true"></div>
       <div class="kiwi-progress__path" aria-hidden="true">
-        <div class="kiwi-progress__walker">${bird}</div>
+        <div class="kiwi-progress__walker">${progressKiwi}</div>
       </div>
       <button class="kiwi-progress__feed" type="button" aria-label="Drop an apple for the kiwi"></button>
     </div>` : ''}
