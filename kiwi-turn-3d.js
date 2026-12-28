@@ -34,7 +34,7 @@
 
   function getMesh(outfit) {
     if (!meshes.has(outfit)) {
-      const request = fetch(`./kiwi-mesh-${outfit}.bin`).then(response => {
+      const request = fetch(`./kiwi-wardrobe-${outfit}.bin`).then(response => {
         if (!response.ok) throw new Error('Could not load kiwi model');
         return response.arrayBuffer();
       }).then(data => {
@@ -112,16 +112,38 @@
     const peckUniform = gl.getUniformLocation(program, 'peck');
 
     async function fit(outfit) {
-      if (current === outfit && wanted === outfit) return true;
-      wanted = outfit;
+      const signature = JSON.stringify(outfit);
+      if (current === signature && wanted === signature) return true;
+      wanted = signature;
       const version = ++meshVersion;
+      const raincoat = outfit.outerwear === 'raincoat' || outfit.outerwear === 'raincoat-blue';
+      const base = raincoat ? 'raincoat' : !outfit.outerwear && outfit.neckwear === 'scarf' ? 'scarf' : 'bare';
       try {
-        const mesh = await getMesh(outfit);
+        const mesh = await getMesh(base);
         if (version !== meshVersion || gl.isContextLost()) return false;
-        gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(mesh.data, 8, mesh.vertices * 10), gl.STATIC_DRAW);
-        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(mesh.data, 8 + mesh.vertices * 10, mesh.indices), gl.STATIC_DRAW);
-        current = outfit;
-        indexCount = mesh.indices;
+        const clothing = window.kiwiWardrobe.makeParts(outfit, base);
+        const bodyData = new Uint8Array(mesh.data, 8, mesh.vertices * 10);
+        const vertices = new Uint8Array(bodyData.length + clothing.parts.length);
+        vertices.set(bodyData);
+        vertices.set(clothing.parts,bodyData.length);
+        if (outfit.outerwear === 'raincoat-blue') {
+          const geometry = new DataView(vertices.buffer);
+          for (let offset = 0; offset < bodyData.length; offset += 10) {
+            const y = geometry.getInt16(offset+2,true)/128;
+            const [r,g,b] = vertices.subarray(offset+6,offset+9);
+            if (y<64 || y>174 || g-b<26 || g-b<(r-g)*.9) continue;
+            vertices[offset+6] = Math.round(r*.29);
+            vertices[offset+7] = Math.round(r*.58);
+            vertices[offset+8] = Math.min(255,Math.round(r*.86));
+          }
+        }
+        const triangles = new Uint16Array(mesh.indices + clothing.triangles.length);
+        triangles.set(new Uint16Array(mesh.data, 8 + mesh.vertices * 10, mesh.indices));
+        for (let i=0; i<clothing.triangles.length; i++) triangles[mesh.indices+i]=mesh.vertices+clothing.triangles[i];
+        gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,triangles,gl.STATIC_DRAW);
+        current = signature;
+        indexCount = triangles.length;
         return true;
       } catch {
         return false;

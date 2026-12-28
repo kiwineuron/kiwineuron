@@ -78,6 +78,11 @@
 .kiwi-shop-turntable button { padding: .44rem .65rem; white-space: nowrap; }
 .kiwi-shop-turntable span { text-align: center; font-size: .85rem; }
 .kiwi-shop-turn-hint { margin: .4rem 0 0; font-size: .85rem; }
+.kiwi-clothing-filters { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .75rem; }
+.kiwi-clothing-filters button { padding: .3rem .65rem; font-size: .84rem; background: white; color: #224d3a; border: 1px solid #9aac9a; }
+.kiwi-clothing-filters button[aria-pressed="true"] { background: #224d3a; color: white; }
+.kiwi-wearing { font-size: .9rem; margin: .45rem 0 0; }
+.kiwi-shop-stage .kiwi-model[hidden] { display: none; }
 .kiwi-shop-status { min-height: 1.6em; margin: .55rem 0 0; }
 @media (max-width: 690px) { .kiwi-shop-layout { grid-template-columns: 1fr; } }
 
@@ -275,7 +280,8 @@
 <script src="./chatgpt-basics.js?v=practical-1"></script>
 <script src="./course-chapters.js?v=resume-1"></script>
 <script src="./kiwi-feed.js?v=joint-motion-1"></script>
-<script src="./kiwi-turn-3d.js?v=1"></script>
+<script src="./kiwi-wardrobe.js?v=1"></script>
+<script src="./kiwi-turn-3d.js?v=wardrobe-1"></script>
 <script src="./leaderboard.js?v=1"></script>
 <script>
 const lessons = [
@@ -325,9 +331,15 @@ const SHOP_STORAGE_KEY = 'kiwi-shop-v1';
 const shopCategories = {
   clothing: 'Clothing', background: 'Backgrounds', dance: 'Dances', treat: 'Treats', prop: 'Habitat Props'
 };
+const wardrobe = window.kiwiWardrobe ?? {
+  slots: {outerwear:'Jackets & suits',neckwear:'Scarves'},
+  items: {
+    raincoat:{category:'clothing',slot:'outerwear',name:'Yellow raincoat',icon:'🧥',price:100,description:'A bright coat for drizzly days.'},
+    scarf:{category:'clothing',slot:'neckwear',name:'Fern-green scarf',icon:'🧣',price:150,description:'A warm forest-green knit.'}
+  }
+};
 const shopItems = {
-  raincoat: {category: 'clothing', name: 'Yellow raincoat', icon: '🧥', price: 100, description: 'A bright coat for drizzly days.'},
-  scarf: {category: 'clothing', name: 'Fern-green scarf', icon: '🧣', price: 150, description: 'A little warmth for forest walks.'},
+  ...wardrobe.items,
   sunset: {category: 'background', name: 'Sunset meadow', icon: '🌅', price: 100, description: 'Golden light over the grass.'},
   moonlight: {category: 'background', name: 'Moonlit bush', icon: '🌙', price: 200, description: 'A full moon over a quiet clearing.'},
   hop: {category: 'dance', name: 'Happy hop', icon: '🐾', price: 100, description: 'Two little hops to celebrate.'},
@@ -354,10 +366,16 @@ function readKiwiShop() {
   try {
     const saved = JSON.parse(localStorage.getItem(SHOP_STORAGE_KEY) || '{}');
     const owned = Array.isArray(saved?.owned) ? [...new Set(saved.owned.filter(id => Object.hasOwn(shopItems, id)))] : [];
-    const equipped = Object.fromEntries(Object.keys(shopCategories).flatMap(category => {
-      const id = saved?.equipped?.[category];
-      return owned.includes(id) && shopItems[id].category === category ? [[category, id]] : [];
-    }));
+    const equipped = {};
+    for (const [slot, id] of Object.entries(saved?.equipped || {})) {
+      if (!owned.includes(id) || slot === 'clothing') continue;
+      const item = shopItems[id];
+      if ((item.slot || item.category) === slot) equipped[slot] = id;
+    }
+    const legacyClothing = saved?.equipped?.clothing;
+    if (owned.includes(legacyClothing) && shopItems[legacyClothing].slot) {
+      equipped[shopItems[legacyClothing].slot] ??= legacyClothing;
+    }
     return {owned, equipped};
   } catch {
     return {owned: [], equipped: {}};
@@ -369,11 +387,25 @@ function shopBalance(shop) {
   return Math.max(0, done.length * XP_PER_PRACTICE - spent);
 }
 
+function kiwiOutfit(equipped, preview) {
+  const item = shopItems[preview];
+  return item ? {...equipped,[item.slot || item.category]:preview} : equipped;
+}
+
+function kiwiClothes(outfit) {
+  return Object.fromEntries(Object.keys(wardrobe.slots).filter(slot => outfit[slot]).map(slot => [slot,outfit[slot]]));
+}
+
+function requiresWardrobeModel(clothes) {
+  const ids = Object.values(clothes);
+  return ids.length > 1 || ids.some(id => id !== 'raincoat' && id !== 'scarf');
+}
+
 function kiwiShopStage(equipped, preview = '', angle = KIWI_PLAY_VIEW) {
-  const outfit = {...equipped};
-  if (preview) outfit[shopItems[preview].category] = preview;
+  const outfit = kiwiOutfit(equipped,preview);
   const view = kiwiViews[angle];
-  const outfitName = outfit.clothing || 'bare';
+  const outfitName = outfit.outerwear === 'raincoat' || outfit.outerwear === 'raincoat-blue'
+    ? 'raincoat' : outfit.neckwear === 'scarf' ? 'scarf' : 'bare';
   const rigged = angle === KIWI_PLAY_VIEW;
   const original = rigged && outfitName === 'bare';
   const neckCuts = {
@@ -410,16 +442,35 @@ function kiwiShopStage(equipped, preview = '', angle = KIWI_PLAY_VIEW) {
   </div>`;
 }
 
+function mountHomeWardrobe() {
+  const clothes = kiwiClothes(readKiwiShop().equipped);
+  if (!requiresWardrobeModel(clothes) || !window.kiwiWardrobe) return;
+  const picture = app.querySelector('.kiwi-shop-stage');
+  const model = window.createKiwiTurntable?.();
+  if (!model) return;
+  void model.fit(clothes).then(ready => {
+    if (!ready || !picture?.isConnected || !model.draw(KIWI_PLAY_VIEW)) return;
+    picture.insertBefore(model.canvas,picture.querySelector('svg'));
+    picture.classList.add('has-kiwi-model');
+    model.canvas.addEventListener('webglcontextlost', () => {
+      picture.classList.remove('has-kiwi-model');
+      model.canvas.remove();
+    });
+  });
+}
+
 function mountKiwiShop() {
   let shop = readKiwiShop();
   let category = 'clothing';
   let preview = '';
+  let clothingFilter = 'all';
+  let hasTurned = false;
   let angle = KIWI_PLAY_VIEW;
   let drag;
   let motionFrame = 0;
   let stageVersion = 0;
   let fittedModel = false;
-  const model = window.createKiwiTurntable?.();
+  const model = window.kiwiWardrobe && window.createKiwiTurntable?.();
   let fallbackAngle = KIWI_PLAY_VIEW;
   app.innerHTML = `<a href="#home">← Home</a>
     <div class="kiwi-shop-header"><div><h1>Kiwi Shop</h1><p>Spend XP earned in lessons to customise your kiwi.</p></div>
@@ -432,9 +483,11 @@ function mountKiwiShop() {
           <button type="button" data-turn="1" aria-label="Turn kiwi right">Turn →</button>
         </div>
         <p id="kiwi-turn-hint" class="kiwi-shop-turn-hint muted">Drag the kiwi or use the turn buttons to see all sides.</p>
+        <p class="kiwi-wearing muted" id="kiwi-wearing"></p>
         <p class="kiwi-shop-status" id="kiwi-shop-status" role="status"></p></section>
       <section aria-label="Shop items">
         <div class="kiwi-shop-categories" role="group" aria-label="Shop categories">${Object.entries(shopCategories).map(([id, title]) => `<button type="button" data-shop-category="${id}">${title}</button>`).join('')}</div>
+        <div class="kiwi-clothing-filters" role="group" aria-label="Clothing types"></div>
         <div class="kiwi-shop-items"></div>
       </section>
     </div>`;
@@ -442,6 +495,8 @@ function mountKiwiShop() {
   const stage = app.querySelector('#kiwi-shop-preview');
   const status = app.querySelector('#kiwi-shop-status');
   const grid = app.querySelector('.kiwi-shop-items');
+  const filters = app.querySelector('.kiwi-clothing-filters');
+  const wearing = app.querySelector('#kiwi-wearing');
   const categories = app.querySelector('.kiwi-shop-categories');
   const turntable = app.querySelector('.kiwi-shop-turntable');
   const angleLabel = app.querySelector('#kiwi-shop-angle');
@@ -460,7 +515,11 @@ function mountKiwiShop() {
     const nearest = wrapAngle(Math.round(angle));
     const title = kiwiViews[nearest].label;
     if (angleLabel.textContent !== title) angleLabel.textContent = title;
-    if (fittedModel && model.draw(angle)) return;
+    if (fittedModel && model.draw(angle)) {
+      model.canvas.hidden = false;
+      model.canvas.parentElement?.classList.add('has-kiwi-model');
+      return;
+    }
     if (nearest !== fallbackAngle) renderStage();
   }
 
@@ -502,23 +561,28 @@ function mountKiwiShop() {
       if (kind) animateFlat(kind);
       return;
     }
-    const outfit = picture.dataset.kiwiOutfit;
-    void model.fit(outfit).then(ready => {
+    const clothes = kiwiClothes(kiwiOutfit(shop.equipped,preview));
+    const showModel = hasTurned || requiresWardrobeModel(clothes);
+    if (!showModel && kind) animateFlat(kind);
+    void model.fit(clothes).then(ready => {
       if (version !== stageVersion || !stage.isConnected) return;
       if (!ready || !model.draw(angle)) {
-        if (kind) animateFlat(kind);
+        if (kind && showModel) animateFlat(kind);
         return;
       }
+      model.canvas.hidden = !(hasTurned || showModel);
       picture.insertBefore(model.canvas, picture.querySelector('svg'));
-      picture.classList.add('has-kiwi-model');
+      picture.classList.toggle('has-kiwi-model',!model.canvas.hidden);
       fittedModel = true;
-      if (kind) animateModel(kind);
+      if (kind && showModel) animateModel(kind);
     });
   }
 
   turntable.addEventListener('click', event => {
     const button = event.target.closest('[data-turn]');
-    if (button) setAngle(Math.round(angle) + Number(button.dataset.turn));
+    if (!button) return;
+    hasTurned = true;
+    setAngle(Math.round(angle)+Number(button.dataset.turn));
   });
   stage.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0) return;
@@ -529,7 +593,11 @@ function mountKiwiShop() {
     stage.classList.add('is-turning');
   });
   stage.addEventListener('pointermove', event => {
-    if (drag?.id === event.pointerId) setAngle(drag.start + (event.clientX - drag.x) / dragStep);
+    if (drag?.id !== event.pointerId) return;
+    const distance = event.clientX-drag.x;
+    if (Math.abs(distance)<3 && !hasTurned) return;
+    hasTurned = true;
+    setAngle(drag.start+distance/dragStep);
   });
   stage.addEventListener('lostpointercapture', () => {
     drag = undefined;
@@ -554,9 +622,16 @@ function mountKiwiShop() {
       : undefined;
     if (kind) angle = KIWI_PLAY_VIEW;
     renderStage(kind);
-    grid.innerHTML = Object.entries(shopItems).filter(([, item]) => item.category === category).map(([id, item]) => {
+    const outfit = Object.values(kiwiClothes(shop.equipped)).map(id => shopItems[id].name);
+    wearing.textContent = outfit.length ? 'Wearing ' + outfit.join(' · ') : '';
+    filters.hidden = category !== 'clothing';
+    filters.innerHTML = category === 'clothing'
+      ? Object.entries({all:'All',...wardrobe.slots}).map(([slot,label]) => `<button type="button" data-clothing-filter="${slot}" aria-pressed="${clothingFilter === slot}">${label}</button>`).join('') : '';
+    grid.innerHTML = Object.entries(shopItems).filter(([, item]) =>
+      item.category === category && (category !== 'clothing' || clothingFilter === 'all' || clothingFilter === item.slot)
+    ).map(([id, item]) => {
       const owned = shop.owned.includes(id);
-      const equipped = shop.equipped[category] === id;
+      const equipped = shop.equipped[item.slot || category] === id;
       const action = owned ? (equipped ? 'Unequip' : 'Equip') : 'Buy · ' + item.price + ' XP';
       return `<article class="card kiwi-shop-item">
         <h3><span aria-hidden="true">${item.icon}</span> ${item.name}</h3><p>${item.description}</p>
@@ -574,6 +649,16 @@ function mountKiwiShop() {
     preview = '';
     status.textContent = '';
     updateShop();
+  });
+
+  filters.addEventListener('click', event => {
+    const filter = event.target.closest('[data-clothing-filter]')?.dataset.clothingFilter;
+    if (!filter || filter === clothingFilter) return;
+    clothingFilter = filter;
+    preview = '';
+    status.textContent = '';
+    updateShop();
+    filters.querySelector(`[data-clothing-filter="${filter}"]`).focus();
   });
 
   grid.addEventListener('click', event => {
@@ -598,9 +683,10 @@ function mountKiwiShop() {
       return;
     }
     const next = {owned: owned ? shop.owned : [...shop.owned, id], equipped: {...shop.equipped}};
-    const removing = next.equipped[category] === id;
-    if (removing) delete next.equipped[category];
-    else next.equipped[category] = id;
+    const slot = item.slot || category;
+    const removing = next.equipped[slot] === id;
+    if (removing) delete next.equipped[slot];
+    else next.equipped[slot] = id;
     try {
       localStorage.setItem(SHOP_STORAGE_KEY, JSON.stringify(next));
     } catch {
@@ -672,7 +758,7 @@ if(window.mountKiwiTopicLesson){
   });
   return;
 }
-let l=lessons[n];app.innerHTML=`<section class="lesson"><a href="#learn">← All lessons</a><p class="eyebrow">LESSON ${n+1} OF ${lessons.length}</p><h1 style="font-size:42px">${l[0]}</h1><p>${l[2]}</p><div class="card basics-practice basics-activity"><h2>Try it yourself</h2><p>Write your own prompt and get feedback here.</p><details class="basics-example"><summary>See an example</summary><div class="prompt">${l[3]}</div></details><div id="lesson-practice"></div></div><h2>Quick check</h2><p>${l[4]}</p>${l[5].map((o,i)=>`<button class="option" data-i="${i}">${o}</button>`).join('')}<p id="feedback" role="status"></p><button id="next" hidden>Continue →</button></section>`;window.mountKiwiLessonPractice?.(document.querySelector('#lesson-practice'),n);document.querySelectorAll('.option').forEach(b=>b.onclick=()=>{if(Number(b.dataset.i)===l[6]){completeLesson(n);document.querySelector('#feedback').textContent='Correct! Great work. Lesson complete.';document.querySelector('#next').hidden=false;document.querySelectorAll('.option').forEach(x=>x.disabled=true)}else{document.querySelector('#feedback').textContent='Not quite. Review the explanation and try again.'}});document.querySelector('#next').onclick=()=>location.hash=n+1<lessons.length?'lesson-'+(n+1):'learn';return}let cards=lessons.map((l,i)=>`<article class="card"><p class="eyebrow">LESSON ${i+1} · ${done.includes(i)?'COMPLETE':'100 XP'}</p><h2>${l[0]}</h2><p class="muted">${l[1]}</p><button onclick="location.hash='lesson-${i}'">${done.includes(i)?'Review':'Start lesson'} →</button></article>`).join('');const chapterCount=window.kiwiCourse?.count??10;const chaptersDone=window.kiwiCourse?.progress(done)??0;const chapterMarkup=route==='home'?window.kiwiCourse?.overview(done)??'':window.kiwiCourse?.catalogue(done)||`<h2>Explore lessons</h2><div class="grid">${cards}</div>`;app.innerHTML=(route==='home'?`<div class="course-price-entry"><button type="button" id="show-course-price" aria-haspopup="dialog">How much is this course?</button></div><section class="hero course-hero"><div><h1>Learn ChatGPT by doing</h1><p>Use ChatGPT Free to make everyday tasks easier, save time at work, and learn or create something new.</p><button onclick="location.hash='learn'">Explore chapters →</button></div><a href="#kiwi-shop" class="mascot kiwi-shop-link" aria-label="Open the Kiwi Shop">${kiwiShopStage(readKiwiShop().equipped)}<strong>Visit the Kiwi Shop →</strong></a></section>`:'<h1 style="font-size:42px">Your learning journey</h1>')+`<section class="card"><h2>Your progress</h2><p>${chaptersDone} of ${chapterCount} chapters completed</p>${renderKiwiProgress(chaptersDone, chapterCount)}</section>`+chapterMarkup;window.mountKiwiFeed?.(app)}window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});render();
+let l=lessons[n];app.innerHTML=`<section class="lesson"><a href="#learn">← All lessons</a><p class="eyebrow">LESSON ${n+1} OF ${lessons.length}</p><h1 style="font-size:42px">${l[0]}</h1><p>${l[2]}</p><div class="card basics-practice basics-activity"><h2>Try it yourself</h2><p>Write your own prompt and get feedback here.</p><details class="basics-example"><summary>See an example</summary><div class="prompt">${l[3]}</div></details><div id="lesson-practice"></div></div><h2>Quick check</h2><p>${l[4]}</p>${l[5].map((o,i)=>`<button class="option" data-i="${i}">${o}</button>`).join('')}<p id="feedback" role="status"></p><button id="next" hidden>Continue →</button></section>`;window.mountKiwiLessonPractice?.(document.querySelector('#lesson-practice'),n);document.querySelectorAll('.option').forEach(b=>b.onclick=()=>{if(Number(b.dataset.i)===l[6]){completeLesson(n);document.querySelector('#feedback').textContent='Correct! Great work. Lesson complete.';document.querySelector('#next').hidden=false;document.querySelectorAll('.option').forEach(x=>x.disabled=true)}else{document.querySelector('#feedback').textContent='Not quite. Review the explanation and try again.'}});document.querySelector('#next').onclick=()=>location.hash=n+1<lessons.length?'lesson-'+(n+1):'learn';return}let cards=lessons.map((l,i)=>`<article class="card"><p class="eyebrow">LESSON ${i+1} · ${done.includes(i)?'COMPLETE':'100 XP'}</p><h2>${l[0]}</h2><p class="muted">${l[1]}</p><button onclick="location.hash='lesson-${i}'">${done.includes(i)?'Review':'Start lesson'} →</button></article>`).join('');const chapterCount=window.kiwiCourse?.count??10;const chaptersDone=window.kiwiCourse?.progress(done)??0;const chapterMarkup=route==='home'?window.kiwiCourse?.overview(done)??'':window.kiwiCourse?.catalogue(done)||`<h2>Explore lessons</h2><div class="grid">${cards}</div>`;app.innerHTML=(route==='home'?`<div class="course-price-entry"><button type="button" id="show-course-price" aria-haspopup="dialog">How much is this course?</button></div><section class="hero course-hero"><div><h1>Learn ChatGPT by doing</h1><p>Use ChatGPT Free to make everyday tasks easier, save time at work, and learn or create something new.</p><button onclick="location.hash='learn'">Explore chapters →</button></div><a href="#kiwi-shop" class="mascot kiwi-shop-link" aria-label="Open the Kiwi Shop">${kiwiShopStage(readKiwiShop().equipped)}<strong>Visit the Kiwi Shop →</strong></a></section>`:'<h1 style="font-size:42px">Your learning journey</h1>')+`<section class="card"><h2>Your progress</h2><p>${chaptersDone} of ${chapterCount} chapters completed</p>${renderKiwiProgress(chaptersDone, chapterCount)}</section>`+chapterMarkup;window.mountKiwiFeed?.(app);if(route==='home')mountHomeWardrobe()}window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});render();
 const coursePriceDialog = document.querySelector('#course-price');
 const coursePricePrompt = document.querySelector('#course-price-prompt');
 const coursePriceStatus = document.querySelector('#course-price-status');
