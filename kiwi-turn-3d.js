@@ -2,39 +2,146 @@
   const vertexSource = `
     attribute vec3 point;
     attribute vec3 paint;
+    attribute vec3 surface;
     attribute float joint;
+    attribute float material;
     uniform vec2 turn;
     uniform vec2 feet;
     uniform float peck;
     varying vec3 color;
+    varying vec3 rest;
+    varying vec3 lightNormal;
+    varying vec3 textureNormal;
+    varying float materialId;
 
     void main() {
-      vec3 pose = point / 128.0;
+      rest = point / 128.0;
+      vec3 pose = rest;
+      vec3 normal = surface;
       if (joint > 95.0) pose.y -= feet.y;
       else if (joint > 63.5) pose.y -= feet.x;
       else {
         float pitch = peck * (joint / 63.0);
-        vec2 neck = pose.yz - vec2(79.0, 20.0);
-        pose.yz = mat2(cos(pitch), -sin(pitch), sin(pitch), cos(pitch)) * neck + vec2(79.0, 20.0);
+        mat2 pitchMatrix = mat2(cos(pitch), -sin(pitch), sin(pitch), cos(pitch));
+        pose.yz = pitchMatrix * (pose.yz - vec2(79.0, 20.0)) + vec2(79.0, 20.0);
+        normal.yz = pitchMatrix * normal.yz;
       }
       float x = pose.x * turn.x + pose.z * turn.y;
       float z = pose.z * turn.x - pose.x * turn.y;
-      gl_Position = vec4(x / 130.0, 1.0 - pose.y / 105.0, -z / 140.0, 1.0);
+      gl_Position = vec4((x - turn.y * 8.0) / 130.0, 1.0 - pose.y / 105.0, -z / 140.0, 1.0);
+      textureNormal = surface;
+      lightNormal = vec3(normal.x * turn.x + normal.z * turn.y, normal.y, normal.z * turn.x - normal.x * turn.y);
       color = paint;
+      materialId = material;
     }
   `;
   const fragmentSource = `
+    #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
     precision mediump float;
+    #endif
+    uniform sampler2D feathers;
+    uniform sampler2D fabrics;
+    uniform float outfitType;
+    uniform float blueJacket;
     varying vec3 color;
+    varying vec3 rest;
+    varying vec3 lightNormal;
+    varying vec3 textureNormal;
+    varying float materialId;
+
+    float bodyCenter(float y) {
+      if (y < 31.0) return mix(21.0,18.0,clamp((y-21.0)/10.0,0.0,1.0));
+      if (y < 65.0) return mix(18.0,17.0,(y-31.0)/34.0);
+      if (y < 75.0) return mix(17.0,13.0,(y-65.0)/10.0);
+      if (y < 85.0) return mix(13.0,6.0,(y-75.0)/10.0);
+      if (y < 96.0) return mix(6.0,1.0,(y-85.0)/11.0);
+      return mix(1.0,-4.0,clamp((y-96.0)/44.0,0.0,1.0));
+    }
+
+    float clothTile(vec2 coordinates, vec2 tile) {
+      return texture2D(fabrics, (tile + .045 + fract(coordinates) * .91) / 2.0).r;
+    }
+
+    float fabricDetail(float material) {
+      vec2 tile = material == 2.0 ? vec2(0.0) : material == 3.0 ? vec2(1.0,0.0)
+        : material == 4.0 ? vec2(0.0,1.0) : vec2(1.0);
+      vec3 weights = pow(abs(textureNormal),vec3(4.0));
+      weights /= max(.01, weights.x + weights.y + weights.z);
+      return weights.x * clothTile(rest.zy / 29.0, tile)
+        + weights.y * clothTile(rest.xz / 29.0, tile)
+        + weights.z * clothTile(rest.xy / 29.0, tile);
+    }
+
     void main() {
-      gl_FragColor = vec4(color, 1.0);
+      float surfaceType = floor(materialId+.5);
+      vec3 base = color;
+      float material = surfaceType;
+      if (surfaceType == 1.0) {
+        float angle = atan(rest.x,rest.z-bodyCenter(rest.y));
+        base = texture2D(feathers,vec2(angle / 6.2831853 + .5,clamp((rest.y-20.0)/158.0,0.0,1.0))).rgb;
+        if (outfitType == 1.0 && rest.y > 69.0 && rest.y < 167.0 &&
+            base.g-base.b > .11 && base.g-base.b > (base.r-base.g)*.86) {
+          material = 4.0;
+          if (blueJacket > .5) base = base.r * vec3(.28,.56,.82);
+        } else if (outfitType == 2.0 && rest.y > 66.0 && rest.y < 125.0 && base.g > base.r*.98) {
+          material = 2.0;
+        }
+      }
+
+      vec3 normal = normalize(lightNormal + vec3(.0001));
+      vec3 light = normalize(vec3(-.38,-.76,.65));
+      vec3 halfVector = normalize(light+vec3(0.0,0.0,1.0));
+      float diffuse = max(dot(normal,light),0.0);
+      float rim = 1.0 - max(0.0,normal.z);
+      float cavity = smoothstep(152.0,197.0,rest.y);
+      float specular = pow(max(0.0,dot(normal,halfVector)),30.0);
+      float brightness = surfaceType == 1.0 ? .88+.18*diffuse : .78+.30*diffuse;
+      float shine = .025;
+      if (material >= 2.0 && material <= 5.0) {
+        float grain = fabricDetail(material);
+        brightness *= 1.0 + (grain-.5) * (material == 2.0 ? .46 : .25);
+        shine = material == 4.0 ? .21 : material == 5.0 ? .11 : .035;
+      }
+      if (material == 6.0) shine = .07;
+      if (material == 7.0) {
+        brightness = .95 + .13*diffuse;
+        shine = 1.05;
+        specular = pow(max(0.0,dot(normal,halfVector)),52.0);
+      }
+      if (material == 8.0) {
+        brightness = .71 + .39*diffuse;
+        shine = .72;
+      }
+      vec3 finalColor = base * (brightness-.065*cavity)
+        + vec3(1.0,.94,.80) * (shine*specular+.018*rim);
+      gl_FragColor = vec4(clamp(finalColor,0.0,1.0),1.0);
     }
   `;
   const meshes = new Map();
+  const images = new Map();
+  const stride = 16;
+
+  function loadImage(name) {
+    if (!images.has(name)) {
+      const image = new Image();
+      const loading = new Promise((resolve,reject) => {
+        image.onload = () => resolve(image);
+        image.onerror = () => {
+          images.delete(name);
+          reject(new Error('Could not load the kiwi texture'));
+        };
+        image.src = './' + name;
+      });
+      images.set(name,loading);
+    }
+    return images.get(name);
+  }
 
   function getMesh(outfit) {
     if (!meshes.has(outfit)) {
-      const request = fetch(`./kiwi-wardrobe-${outfit}.bin`).then(response => {
+      const request = fetch(`./kiwi-detail-${outfit}.bin`).then(response => {
         if (!response.ok) throw new Error('Could not load kiwi model');
         return response.arrayBuffer();
       }).then(data => {
@@ -42,7 +149,7 @@
         const vertices = header.getUint32(0, true);
         const indices = header.getUint32(4, true);
         if (!vertices || vertices > 65535 || !indices || indices % 3 !== 0 ||
-            data.byteLength !== 8 + vertices * 10 + indices * 2) {
+            data.byteLength !== 8 + vertices * stride + indices * 2) {
           throw new Error('Invalid kiwi model');
         }
         return {data, vertices, indices};
@@ -79,7 +186,7 @@
     const canvas = document.createElement('canvas');
     canvas.className = 'kiwi-model';
     canvas.setAttribute('aria-hidden', 'true');
-    const density = Math.min(2, window.devicePixelRatio || 1);
+    const density = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
     canvas.width = Math.round(260 * density);
     canvas.height = Math.round(210 * density);
     const gl = canvas.getContext('webgl', {alpha:true, antialias:true, depth:true});
@@ -92,6 +199,9 @@
     let wanted;
     let meshVersion = 0;
     let indexCount = 0;
+    let currentBase;
+    const bodyTexture = gl.createTexture();
+    const fabricTexture = gl.createTexture();
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.useProgram(program);
     gl.enable(gl.DEPTH_TEST);
@@ -101,15 +211,43 @@
     for (const [label, size, type, normalised, offset] of [
       ['point', 3, gl.SHORT, false, 0],
       ['paint', 3, gl.UNSIGNED_BYTE, true, 6],
-      ['joint', 1, gl.UNSIGNED_BYTE, false, 9]
+      ['joint', 1, gl.UNSIGNED_BYTE, false, 9],
+      ['material', 1, gl.UNSIGNED_BYTE, false, 10],
+      ['surface', 3, gl.BYTE, true, 11]
     ]) {
       const attribute = gl.getAttribLocation(program, label);
       gl.enableVertexAttribArray(attribute);
-      gl.vertexAttribPointer(attribute, size, type, normalised, 10, offset);
+      gl.vertexAttribPointer(attribute, size, type, normalised, stride, offset);
     }
     const turnUniform = gl.getUniformLocation(program, 'turn');
     const feetUniform = gl.getUniformLocation(program, 'feet');
     const peckUniform = gl.getUniformLocation(program, 'peck');
+    const outfitUniform = gl.getUniformLocation(program, 'outfitType');
+    const blueUniform = gl.getUniformLocation(program, 'blueJacket');
+
+    function applyTexture(unit, texture, pixels) {
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      if (pixels) {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      } else {
+        const neutral = new Uint8Array([128,128,128,255]);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,neutral);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+      }
+    }
+    gl.uniform1i(gl.getUniformLocation(program,'feathers'),0);
+    gl.uniform1i(gl.getUniformLocation(program,'fabrics'),1);
+    applyTexture(1,fabricTexture);
+    const fabricsReady = loadImage('kiwi-fabric-detail.webp').then(image => {
+      if (!gl.isContextLost()) applyTexture(1,fabricTexture,image);
+    }).catch(()=>{});
+
 
     async function fit(outfit) {
       const signature = JSON.stringify(outfit);
@@ -119,26 +257,24 @@
       const raincoat = outfit.outerwear === 'raincoat' || outfit.outerwear === 'raincoat-blue';
       const base = raincoat ? 'raincoat' : !outfit.outerwear && outfit.neckwear === 'scarf' ? 'scarf' : 'bare';
       try {
-        const mesh = await getMesh(base);
+        const [mesh, detail] = await Promise.all([
+          getMesh(base), loadImage(`kiwi-surface-${base}.webp`), fabricsReady
+        ]);
         if (version !== meshVersion || gl.isContextLost()) return false;
         const clothing = window.kiwiWardrobe.makeParts(outfit, base);
-        const bodyData = new Uint8Array(mesh.data, 8, mesh.vertices * 10);
+        const bodyData = new Uint8Array(mesh.data, 8, mesh.vertices * stride);
         const vertices = new Uint8Array(bodyData.length + clothing.parts.length);
         vertices.set(bodyData);
         vertices.set(clothing.parts,bodyData.length);
-        if (outfit.outerwear === 'raincoat-blue') {
-          const geometry = new DataView(vertices.buffer);
-          for (let offset = 0; offset < bodyData.length; offset += 10) {
-            const y = geometry.getInt16(offset+2,true)/128;
-            const [r,g,b] = vertices.subarray(offset+6,offset+9);
-            if (y<64 || y>174 || g-b<26 || g-b<(r-g)*.9) continue;
-            vertices[offset+6] = Math.round(r*.29);
-            vertices[offset+7] = Math.round(r*.58);
-            vertices[offset+8] = Math.min(255,Math.round(r*.86));
-          }
+        if (currentBase !== base) {
+          applyTexture(0,bodyTexture,detail);
+          currentBase = base;
         }
+        gl.uniform1f(outfitUniform,base === 'raincoat' ? 1 : base === 'scarf' ? 2 : 0);
+        gl.uniform1f(blueUniform,outfit.outerwear === 'raincoat-blue' ? 1 : 0);
+        if (mesh.vertices + clothing.vertexCount > 65535) return false;
         const triangles = new Uint16Array(mesh.indices + clothing.triangles.length);
-        triangles.set(new Uint16Array(mesh.data, 8 + mesh.vertices * 10, mesh.indices));
+        triangles.set(new Uint16Array(mesh.data, 8 + mesh.vertices * stride, mesh.indices));
         for (let i=0; i<clothing.triangles.length; i++) triangles[mesh.indices+i]=mesh.vertices+clothing.triangles[i];
         gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
         gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,triangles,gl.STATIC_DRAW);
