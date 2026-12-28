@@ -218,6 +218,77 @@
     return index >= 0 && index + 1 < count ? chapterHref(index + 1) : '#learn';
   }
 
+  function readSaved(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  function readSavedJSON(key) {
+    try {
+      return JSON.parse(readSaved(key) || 'null');
+    } catch {
+      return null;
+    }
+  }
+
+  const trackPlaceKey = track => 'kiwineuron-track-place-' + track.theme;
+
+  function rememberChapter(index, inPractice, completed) {
+    const chapter = chapters[index];
+    if (!chapter || isComplete(chapter, completed)) return;
+    const track = tracks.find(entry => entry.chapters.includes(chapter));
+    const key = trackPlaceKey(track);
+    const previous = readSavedJSON(key);
+    const practice = inPractice || (previous?.index === index && previous.practice === true);
+    try {
+      localStorage.setItem(key, JSON.stringify({index, practice}));
+    } catch {}
+  }
+
+  function rememberPractice(lessonIndex, completed) {
+    rememberChapter(chapters.findIndex(chapter => chapter.practice === lessonIndex), true, completed);
+  }
+
+  function hasSavedPractice(chapter) {
+    if (chapter.practice === undefined) return false;
+    if (chapter.practice !== 0) {
+      return Boolean(readSaved('kiwineuron-practice-draft-' + chapter.practice)?.trim());
+    }
+    const lab = readSavedJSON('kiwineuron-chatgpt-lab-v2');
+    return Boolean(lab && !lab.finished && (lab.step > 0 || (
+      Array.isArray(lab.runs) && lab.runs.some(run => run?.draft || Object.keys(run?.performed || {}).length)
+    )));
+  }
+
+  function trackDestination(track, completed) {
+    const saved = readSavedJSON(trackPlaceKey(track));
+    const previous = chapters[saved?.index];
+    const previousPosition = track.chapters.indexOf(previous);
+    const available = chapter => !isComplete(chapter, completed);
+    const destination = (chapter, label, practice = false) => {
+      const index = chapters.indexOf(chapter);
+      return {
+        href: practice && chapter.practice !== undefined ? '#lesson-' + chapter.practice : chapterHref(index),
+        text: `${label} chapter ${index + 1}`
+      };
+    };
+
+    if (previousPosition >= 0 && available(previous)) {
+      return destination(previous, 'Resume', saved.practice === true || hasSavedPractice(previous));
+    }
+    const started = [...track.chapters].reverse().find(chapter => available(chapter) && hasSavedPractice(chapter));
+    if (started) return destination(started, 'Resume', true);
+
+    const completedPosition = track.chapters.map(chapter => isComplete(chapter, completed)).lastIndexOf(true);
+    const position = Math.max(previousPosition, completedPosition);
+    const next = track.chapters.slice(position + 1).find(available) || track.chapters.find(available);
+    return next ? destination(next, position >= 0 ? 'Continue to' : 'Start')
+      : destination(track.chapters[0], 'Review');
+  }
+
   function chapterCard(chapter, completed) {
     const index = chapters.indexOf(chapter);
     const status = isComplete(chapter, completed) ? 'Complete'
@@ -232,18 +303,20 @@
     </li>`;
   }
 
-  function overview() {
+  function overview(completed) {
     return `<section class="course-catalogue" aria-labelledby="course-overview-title">
       <div class="course-header"><h2 id="course-overview-title">Course overview</h2></div>
       <div class="course-overview-grid">
         ${tracks.map(track => {
           const first = chapters.indexOf(track.chapters[0]) + 1;
           const last = first + track.chapters.length - 1;
-          return `<div class="course-track-summary course-track-heading" data-track="${track.theme}">
+          const destination = trackDestination(track, completed);
+          return `<a class="course-track-summary course-track-heading" data-track="${track.theme}" href="${destination.href}">
             <h3>${track.title}</h3>
             <p class="course-overview-range">Chapters ${first}–${last}</p>
             <p>${track.description}</p>
-          </div>`;
+            <span class="course-overview-action">${destination.text} <span aria-hidden="true">→</span></span>
+          </a>`;
         }).join('')}
       </div>
     </section>`;
@@ -300,5 +373,5 @@
     </section>`;
   }
 
-  window.kiwiCourse = {overview, catalogue, chapterPage, count, progress, nextChapterForPractice};
+  window.kiwiCourse = {overview, catalogue, chapterPage, count, progress, nextChapterForPractice, rememberChapter, rememberPractice};
 })();
