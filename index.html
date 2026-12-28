@@ -22,6 +22,7 @@
   width: min(100%, 260px);
   margin: auto;
   transform-origin: 45% 90%;
+  overflow: hidden;
 }
 .kiwi-shop-shadow {
   position: absolute;
@@ -59,6 +60,12 @@
 .kiwi-shop-item p { flex: 1; }
 .kiwi-shop-item div { display: flex; flex-wrap: wrap; gap: .45rem; }
 .kiwi-shop-item button:disabled { cursor: default; background: #e0e5dc; color: #364e40; }
+#kiwi-shop-preview { touch-action: pan-y; cursor: grab; user-select: none; }
+#kiwi-shop-preview.is-turning { cursor: grabbing; }
+.kiwi-shop-turntable { display: flex; align-items: center; justify-content: space-between; gap: .45rem; margin-top: .65rem; }
+.kiwi-shop-turntable button { padding: .44rem .65rem; white-space: nowrap; }
+.kiwi-shop-turntable span { text-align: center; font-size: .85rem; }
+.kiwi-shop-turn-hint { margin: .4rem 0 0; font-size: .85rem; }
 .kiwi-shop-status { min-height: 1.6em; margin: .55rem 0 0; }
 @media (max-width: 690px) { .kiwi-shop-layout { grid-template-columns: 1fr; } }
 
@@ -317,14 +324,18 @@ const shopItems = {
   mushrooms: {category: 'prop', name: 'Mushroom patch', icon: '🍄', price: 100, description: 'A cluster of mushrooms beside your kiwi.'},
   pond: {category: 'prop', name: 'Lily pond', icon: '🪷', price: 200, description: 'A quiet spot with a floating lily.'}
 };
-const shopClothing = {
-  raincoat: `<defs><linearGradient id="kiwi-coat" x2=".35" y2="1"><stop stop-color="#ffe495"/><stop offset=".58" stop-color="#e9ae46"/><stop offset="1" stop-color="#bb7627"/></linearGradient></defs>
-    <path d="M55 117Q63 89 96 77q13-6 24 1 15 11 34 6 13 13 16 35-1 22-15 37-12-9-24-6-31 19-65-3-13-10-11-30Z" fill="url(#kiwi-coat)" stroke="#a16b2c" stroke-width="2"/>
-    <path d="M62 116q11-22 37-31m-31 59q28 16 54 6m25-58q11 20 10 43m-62-14 16 2-2 13-16-2Z" fill="none" stroke="#80521f" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>`,
-  scarf: `<defs><linearGradient id="kiwi-scarf" x2=".8" y2="1"><stop stop-color="#8ea668"/><stop offset="1" stop-color="#365c3c"/></linearGradient></defs>
-    <path d="M104 75q24 11 48 1 6 1 6 8-2 9-10 12 5 10 10 25l-9 5-10-23-4 17-10-2 5-21q-18-1-31-14Z" fill="url(#kiwi-scarf)" stroke="#33563a" stroke-width="1.8"/>
-    <path d="M105 81q25 15 47 1m-11 16 11 24m-20-16-3 10" fill="none" stroke="#d2dca0" stroke-opacity=".65" stroke-width="1.4" stroke-linecap="round"/>`
-};
+// The left-hand views mirror the illustrated right-hand views.
+const kiwiViews = [
+  {frame: 0, label: 'Front'},
+  {frame: 1, label: 'Front right'},
+  {frame: 2, label: 'Right side'},
+  {frame: 3, label: 'Rear right'},
+  {frame: 4, label: 'Back'},
+  {frame: 3, label: 'Rear left', mirror: true},
+  {frame: 2, label: 'Left side', mirror: true},
+  {frame: 1, label: 'Front left', mirror: true}
+];
+const KIWI_PLAY_VIEW = 1;
 
 function readKiwiShop() {
   try {
@@ -345,27 +356,41 @@ function shopBalance(shop) {
   return Math.max(0, done.length * XP_PER_PRACTICE - spent);
 }
 
-function kiwiShopStage(equipped, preview = '') {
+function kiwiShopStage(equipped, preview = '', angle = KIWI_PLAY_VIEW) {
   const outfit = {...equipped};
   if (preview) outfit[shopItems[preview].category] = preview;
-  const clothing = shopClothing[outfit.clothing] || '';
+  const view = kiwiViews[angle];
+  const outfitName = outfit.clothing || 'bare';
+  const rigged = angle === KIWI_PLAY_VIEW;
+  const original = rigged && outfitName === 'bare';
+  const neckCuts = {
+    bare: ['M86 12h164v80h-91q-20 12-43-6-15-9-15-19l-5-14z', 'M0 0h96v68q24 28 55 23l14-1 16 15v62H0z'],
+    raincoat: ['M86 12h164v70h-91q-22 19-52 2l-11-11-6-17z', 'M0 0h96v71q23 23 55 17l17-4 13 20v66H0z'],
+    scarf: ['M86 12h164v65h-90q-16 16-45 3l-15-8-9-15z', 'M0 0h98v68q27 23 54 14l14-5 16 26v65H0z']
+  };
+  const [headCut, torsoCut] = neckCuts[outfitName];
+  const art = original
+    ? '<image id="kiwi-character-art" href="./kiwi-mascot-character.webp" x="10" y="20" width="240" height="177" preserveAspectRatio="xMidYMax meet"/>'
+    : `<g id="kiwi-character-art"><image href="./kiwi-turntable-${outfitName}.webp" x="${-260 * view.frame}" width="1300" height="210"/></g>`;
+  const figure = rigged ? `
+      <g data-kiwi-leg="left"><g clip-path="url(#kiwi-left-leg)"><use href="#kiwi-character-art"/></g></g>
+      <g data-kiwi-leg="right"><g clip-path="url(#kiwi-right-leg)"><use href="#kiwi-character-art"/></g></g>
+      <g clip-path="url(#kiwi-torso)"><use href="#kiwi-character-art"/></g>
+      <g data-kiwi-head><g clip-path="url(#kiwi-head)"><use href="#kiwi-character-art"/></g></g>`
+    : `<g${view.mirror ? ' transform="translate(260 0) scale(-1 1)"' : ''}><use href="#kiwi-character-art"/></g>`;
   const prop = outfit.prop ? `<span class="kiwi-shop-prop" aria-hidden="true">${shopItems[outfit.prop].icon}</span>` : '';
   const treat = outfit.treat ? `<text x="198" y="154" text-anchor="middle" dominant-baseline="central" font-size="25" aria-hidden="true">${shopItems[outfit.treat].icon}</text>` : '';
   return `<div class="kiwi-shop-stage" data-kiwi-background="${outfit.background || ''}">
     <span class="kiwi-shop-shadow" aria-hidden="true"></span>
     <svg viewBox="0 0 260 210" role="img" aria-label="Illustrated brown kiwi">
       <defs>
-        <image id="kiwi-character-art" href="./kiwi-mascot-character.webp" x="10" y="20" width="240" height="177" preserveAspectRatio="xMidYMax meet"/>
+        ${art}
         <clipPath id="kiwi-left-leg"><path d="M72 151h38v51H53v-23z"/></clipPath>
         <clipPath id="kiwi-right-leg"><path d="M112 151h38l23 51h-60z"/></clipPath>
-        <clipPath id="kiwi-torso"><path d="M0 0h96v68q24 28 55 23l14-1 16 15v62H0z"/></clipPath>
-        <clipPath id="kiwi-head"><path d="M86 12h164v80h-91q-20 12-43-6-15-9-15-19l-5-14z"/></clipPath>
+        <clipPath id="kiwi-torso"><path d="${torsoCut}"/></clipPath>
+        <clipPath id="kiwi-head"><path d="${headCut}"/></clipPath>
       </defs>
-      <g data-kiwi-leg="left"><g clip-path="url(#kiwi-left-leg)"><use href="#kiwi-character-art"/></g></g>
-      <g data-kiwi-leg="right"><g clip-path="url(#kiwi-right-leg)"><use href="#kiwi-character-art"/></g></g>
-      <g clip-path="url(#kiwi-torso)"><use href="#kiwi-character-art"/></g>
-      <g data-kiwi-head><g clip-path="url(#kiwi-head)"><use href="#kiwi-character-art"/></g></g>
-      ${clothing}
+      ${figure}
       ${treat}
     </svg>
     ${prop}
@@ -376,11 +401,20 @@ function mountKiwiShop() {
   let shop = readKiwiShop();
   let category = 'clothing';
   let preview = '';
+  let angle = KIWI_PLAY_VIEW;
+  let drag;
   app.innerHTML = `<a href="#home">← Home</a>
     <div class="kiwi-shop-header"><div><h1>Kiwi Shop</h1><p>Spend XP earned in lessons to customise your kiwi.</p></div>
     <span class="pill" id="kiwi-shop-balance"></span></div>
     <div class="kiwi-shop-layout">
-      <section class="card"><h2>Your kiwi</h2><div id="kiwi-shop-preview"></div><p class="kiwi-shop-status" id="kiwi-shop-status" role="status"></p></section>
+      <section class="card"><h2>Your kiwi</h2><div id="kiwi-shop-preview" aria-describedby="kiwi-turn-hint"></div>
+        <div class="kiwi-shop-turntable" role="group" aria-label="Turn your kiwi">
+          <button type="button" data-turn="-1" aria-label="Turn kiwi left">← Turn</button>
+          <span id="kiwi-shop-angle" aria-live="polite"></span>
+          <button type="button" data-turn="1" aria-label="Turn kiwi right">Turn →</button>
+        </div>
+        <p id="kiwi-turn-hint" class="kiwi-shop-turn-hint muted">Drag the kiwi or use the turn buttons to see all sides.</p>
+        <p class="kiwi-shop-status" id="kiwi-shop-status" role="status"></p></section>
       <section aria-label="Shop items">
         <div class="kiwi-shop-categories" role="group" aria-label="Shop categories">${Object.entries(shopCategories).map(([id, title]) => `<button type="button" data-shop-category="${id}">${title}</button>`).join('')}</div>
         <div class="kiwi-shop-items"></div>
@@ -391,6 +425,46 @@ function mountKiwiShop() {
   const status = app.querySelector('#kiwi-shop-status');
   const grid = app.querySelector('.kiwi-shop-items');
   const categories = app.querySelector('.kiwi-shop-categories');
+  const turntable = app.querySelector('.kiwi-shop-turntable');
+  const angleLabel = app.querySelector('#kiwi-shop-angle');
+  // The outfit atlases are small and shared by all the views. Preload once per visit.
+  for (const name of ['bare', 'raincoat', 'scarf']) {
+    const image = new Image();
+    image.src = `./kiwi-turntable-${name}.webp`;
+  }
+
+  function renderStage() {
+    stage.innerHTML = kiwiShopStage(shop.equipped, preview, angle);
+    angleLabel.textContent = kiwiViews[angle].label;
+  }
+
+  function turn(steps) {
+    if (!steps) return;
+    angle = (angle + steps % kiwiViews.length + kiwiViews.length) % kiwiViews.length;
+    renderStage();
+  }
+
+  turntable.addEventListener('click', event => {
+    const button = event.target.closest('[data-turn]');
+    if (button) turn(Number(button.dataset.turn));
+  });
+  stage.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    drag = {id: event.pointerId, x: event.clientX};
+    stage.setPointerCapture(event.pointerId);
+    stage.classList.add('is-turning');
+  });
+  stage.addEventListener('pointermove', event => {
+    if (drag?.id !== event.pointerId) return;
+    const steps = Math.trunc((event.clientX - drag.x) / 32);
+    if (!steps) return;
+    drag.x += steps * 32;
+    turn(steps);
+  });
+  stage.addEventListener('lostpointercapture', () => {
+    drag = undefined;
+    stage.classList.remove('is-turning');
+  });
 
   function updateShop(animate = false) {
     const available = shopBalance(shop);
@@ -398,7 +472,8 @@ function mountKiwiShop() {
     categories.querySelectorAll('button').forEach(button => {
       button.setAttribute('aria-pressed', button.dataset.shopCategory === category);
     });
-    stage.innerHTML = kiwiShopStage(shop.equipped, preview);
+    if (animate && (category === 'dance' || category === 'treat')) angle = KIWI_PLAY_VIEW;
+    renderStage();
     grid.innerHTML = Object.entries(shopItems).filter(([, item]) => item.category === category).map(([id, item]) => {
       const owned = shop.owned.includes(id);
       const equipped = shop.equipped[category] === id;
