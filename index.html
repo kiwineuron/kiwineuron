@@ -6,10 +6,19 @@
 .kiwi-shop-header h1 { margin: .35rem 0; }
 .kiwi-shop-header p { margin: 0; }
 .kiwi-shop-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); gap: 1rem; align-items: start; }
-.kiwi-shop-stage { position: relative; isolation: isolate; overflow: hidden; padding: 1rem; border-radius: 1rem; background: #e5ebd7; text-align: center; }
+.kiwi-shop-stage {
+  --kiwi-habitat: url("./kiwi-habitat-clearing.webp");
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: #526049 var(--kiwi-habitat) center 66% / cover no-repeat;
+  text-align: center;
+}
 .kiwi-shop-stage svg { display: block; width: min(100%, 260px); margin: auto; }
-[data-kiwi-background="sunset"] { background: linear-gradient(#f7c29a, #ffe4a9 70%, #a8bc80 71%); }
-[data-kiwi-background="moonlight"] { background: radial-gradient(circle at 78% 20%, #ffeac8 0 7%, transparent 7.5%), linear-gradient(#32465b, #586773 70%, #648169 71%); }
+[data-kiwi-background="sunset"] { --kiwi-habitat: url("./kiwi-habitat-sunset.webp"); }
+[data-kiwi-background="moonlight"] { --kiwi-habitat: url("./kiwi-habitat-moonlight.webp"); }
 .kiwi-shop-prop, .kiwi-shop-treat { position: absolute; bottom: 8%; right: 10%; font-size: clamp(1.65rem, 4vw, 2.8rem); }
 .kiwi-shop-prop { left: 8%; right: auto; }
 .kiwi-shop-categories { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: .85rem; }
