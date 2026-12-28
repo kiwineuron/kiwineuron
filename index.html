@@ -1,4 +1,30 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="visitor-map-api" content="https://kiwineuron-check-ins.jfscherer107.workers.dev/api/weekly-visits"><meta name="leaderboard-api" content="https://kiwineuron-check-ins.jfscherer107.workers.dev/api/leaderboard"><title>KiwiNeuron — Learn AI by doing</title><style>*{box-sizing:border-box}body{margin:0;background:#f8f6ef;color:#172c25;font:16px/1.6 system-ui,sans-serif}header,main,footer{max-width:1120px;margin:auto;padding:24px}header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}nav{display:flex;gap:20px;align-items:center}a{color:inherit}button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 20px;background:#174c36;color:white;font-weight:650}button:hover{background:#286b4b}button:focus-visible,a:focus-visible{outline:3px solid #83ad51;outline-offset:4px}.brand{font-size:25px;font-weight:800;letter-spacing:-1px}.hero{display:grid;grid-template-columns:1.3fr 1fr;align-items:center;gap:30px;padding:48px 0}.eyebrow{letter-spacing:2px;font-size:12px;font-weight:800;color:#46703a}h1{font-size:clamp(38px,6vw,68px);line-height:1.08;letter-spacing:-2px;margin:15px 0}h2{line-height:1.2}p{max-width:65ch}.mascot{background:#e5ebd7;border-radius:32px;text-align:center;padding:24px}.mascot svg{width:75%;max-width:260px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.card{background:white;border:1px solid #e1e4d9;border-radius:18px;padding:22px}.muted{color:#52645b}.pill{background:#e2ead5;border-radius:30px;padding:8px 14px;font-weight:700}
+.kiwi-shop-link { display: block; text-decoration: none; border: 1px solid #c6d5bc; overflow: hidden; }
+.kiwi-shop-link:hover { border-color: #6c995f; }
+.kiwi-shop-link strong { display: block; margin-top: .45rem; color: #174c36; }
+.kiwi-shop-header { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: .7rem; margin: .5rem 0 1.2rem; }
+.kiwi-shop-header h1 { margin: .35rem 0; }
+.kiwi-shop-header p { margin: 0; }
+.kiwi-shop-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); gap: 1rem; align-items: start; }
+.kiwi-shop-stage { position: relative; isolation: isolate; overflow: hidden; padding: 1rem; border-radius: 1rem; background: #e5ebd7; text-align: center; }
+.kiwi-shop-stage svg { display: block; width: min(100%, 260px); margin: auto; }
+[data-kiwi-background="sunset"] { background: linear-gradient(#f7c29a, #ffe4a9 70%, #a8bc80 71%); }
+[data-kiwi-background="moonlight"] { background: radial-gradient(circle at 78% 20%, #ffeac8 0 7%, transparent 7.5%), linear-gradient(#32465b, #586773 70%, #648169 71%); }
+.kiwi-shop-prop, .kiwi-shop-treat { position: absolute; bottom: 8%; right: 10%; font-size: clamp(1.65rem, 4vw, 2.8rem); }
+.kiwi-shop-prop { left: 8%; right: auto; }
+.kiwi-shop-categories { display: flex; flex-wrap: wrap; gap: .45rem; margin-bottom: .85rem; }
+.kiwi-shop-categories button, .kiwi-shop-preview { background: #e5ebd7; color: #174c36; }
+.kiwi-shop-categories button[aria-pressed="true"], .kiwi-shop-categories button:hover, .kiwi-shop-preview:hover { background: #174c36; color: white; }
+.kiwi-shop-categories button, .kiwi-shop-item button { padding: .45rem .7rem; font-size: .9rem; }
+.kiwi-shop-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .7rem; }
+.kiwi-shop-item { display: flex; flex-direction: column; align-items: start; gap: .5rem; }
+.kiwi-shop-item h3, .kiwi-shop-item p { margin: 0; }
+.kiwi-shop-item p { flex: 1; }
+.kiwi-shop-item div { display: flex; flex-wrap: wrap; gap: .45rem; }
+.kiwi-shop-item button:disabled { cursor: default; background: #e0e5dc; color: #364e40; }
+.kiwi-shop-status { min-height: 1.6em; margin: .55rem 0 0; }
+@media (max-width: 690px) { .kiwi-shop-layout { grid-template-columns: 1fr; } }
+
 .course-price-entry { display: flex; justify-content: flex-end; }
 .course-price-entry button, .course-price-actions button { padding: .5rem .85rem; font-size: .9rem; }
 .course-price-entry button, .course-price-close { background: #e5ebd7; color: #174c36; }
@@ -220,6 +246,153 @@ const lessons = [
     ['A confidential customer file', 'Sample notes you have permission to share', 'Other people’s passwords'], 1]
 ];
 let done=[];try{done=JSON.parse(localStorage.getItem('kiwi-progress')||'[]');if(!Array.isArray(done))done=[]}catch{};const app=document.querySelector('#app');const kiwi=`<svg viewBox="0 0 260 210" role="img" aria-label="Friendly illustrated kiwi bird"><ellipse cx="130" cy="191" rx="80" ry="9" fill="#c5d2b4"/><path d="M105 161l-9 26m44-26 8 26" stroke="#a97b48" stroke-width="9" stroke-linecap="round"/><path d="M82 187h29m24 0h29" stroke="#a97b48" stroke-width="7" stroke-linecap="round"/><ellipse cx="121" cy="119" rx="68" ry="57" fill="#8e6a49"/><ellipse cx="153" cy="76" rx="43" ry="42" fill="#a68059"/><path d="M185 83Q224 90 247 113Q210 103 181 97" fill="#d3a363"/><circle cx="171" cy="72" r="6" fill="#172c25"/><circle cx="173" cy="70" r="2" fill="white"/><path d="M119 75Q112 23 153 25Q191 25 195 62" fill="none" stroke="#28563d" stroke-width="10"/><rect x="111" y="57" width="19" height="37" rx="9" fill="#42734b"/><path d="M82 123q22 25 49 4" fill="none" stroke="#765437" stroke-width="4" stroke-linecap="round"/></svg>`;
+const XP_PER_PRACTICE = 100;
+const SHOP_STORAGE_KEY = 'kiwi-shop-v1';
+const shopCategories = {
+  clothing: 'Clothing', background: 'Backgrounds', dance: 'Dances', treat: 'Treats', prop: 'Habitat Props'
+};
+const shopItems = {
+  raincoat: {category: 'clothing', name: 'Yellow raincoat', icon: '🧥', price: 100, description: 'A bright coat for drizzly days.'},
+  scarf: {category: 'clothing', name: 'Fern-green scarf', icon: '🧣', price: 150, description: 'A little warmth for forest walks.'},
+  sunset: {category: 'background', name: 'Sunset meadow', icon: '🌅', price: 100, description: 'Golden light over the grass.'},
+  moonlight: {category: 'background', name: 'Moonlit bush', icon: '🌙', price: 200, description: 'A full moon over a quiet clearing.'},
+  hop: {category: 'dance', name: 'Happy hop', icon: '🐾', price: 100, description: 'Two little hops to celebrate.'},
+  shuffle: {category: 'dance', name: 'Kiwi shuffle', icon: '🎵', price: 200, description: 'A quick side-to-side dance.'},
+  blueberries: {category: 'treat', name: 'Blueberries', icon: '🫐', price: 100, description: 'A reusable snack for your kiwi.'},
+  strawberries: {category: 'treat', name: 'Strawberries', icon: '🍓', price: 150, description: 'A reusable berry treat.'},
+  mushrooms: {category: 'prop', name: 'Mushroom patch', icon: '🍄', price: 100, description: 'A cluster of mushrooms beside your kiwi.'},
+  pond: {category: 'prop', name: 'Lily pond', icon: '🪷', price: 200, description: 'A quiet spot with a floating lily.'}
+};
+const shopClothing = {
+  raincoat: '<path d="M73 91q13-28 43-19 11 17 43 21l26 13-7 22-31-10 25 31q-30 26-77 17-22-17-25-40z" fill="#efbd43" stroke="#916222" stroke-width="3"/><path d="M115 103l32 42m-48-15 17 4" stroke="#916222" stroke-width="4" stroke-linecap="round"/>',
+  scarf: '<path d="M118 96q22 15 62 6l-3 13q-31 12-52 0l-15 35-12-6 14-39z" fill="#4c8654" stroke="#244d39" stroke-width="3"/>'
+};
+
+function readKiwiShop() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SHOP_STORAGE_KEY) || '{}');
+    const owned = Array.isArray(saved?.owned) ? [...new Set(saved.owned.filter(id => Object.hasOwn(shopItems, id)))] : [];
+    const equipped = Object.fromEntries(Object.keys(shopCategories).flatMap(category => {
+      const id = saved?.equipped?.[category];
+      return owned.includes(id) && shopItems[id].category === category ? [[category, id]] : [];
+    }));
+    return {owned, equipped};
+  } catch {
+    return {owned: [], equipped: {}};
+  }
+}
+
+function shopBalance(shop) {
+  const spent = shop.owned.reduce((total, id) => total + shopItems[id].price, 0);
+  return Math.max(0, done.length * XP_PER_PRACTICE - spent);
+}
+
+function kiwiShopStage(equipped, preview = '') {
+  const outfit = {...equipped};
+  if (preview) outfit[shopItems[preview].category] = preview;
+  const clothing = shopClothing[outfit.clothing] || '';
+  const prop = outfit.prop ? `<span class="kiwi-shop-prop" aria-hidden="true">${shopItems[outfit.prop].icon}</span>` : '';
+  const treat = outfit.treat ? `<span class="kiwi-shop-treat" aria-hidden="true">${shopItems[outfit.treat].icon}</span>` : '';
+  return `<div class="kiwi-shop-stage" data-kiwi-background="${outfit.background || ''}">${kiwi.replace('</svg>', clothing + '</svg>')}${prop}${treat}</div>`;
+}
+
+function mountKiwiShop() {
+  let shop = readKiwiShop();
+  let category = 'clothing';
+  let preview = '';
+  app.innerHTML = `<a href="#home">← Home</a>
+    <div class="kiwi-shop-header"><div><h1>Kiwi Shop</h1><p>Spend XP earned in lessons to customise your kiwi.</p></div>
+    <span class="pill" id="kiwi-shop-balance"></span></div>
+    <div class="kiwi-shop-layout">
+      <section class="card"><h2>Your kiwi</h2><div id="kiwi-shop-preview"></div><p class="kiwi-shop-status" id="kiwi-shop-status" role="status"></p></section>
+      <section aria-label="Shop items">
+        <div class="kiwi-shop-categories" role="group" aria-label="Shop categories">${Object.entries(shopCategories).map(([id, title]) => `<button type="button" data-shop-category="${id}">${title}</button>`).join('')}</div>
+        <div class="kiwi-shop-items"></div>
+      </section>
+    </div>`;
+  const balance = app.querySelector('#kiwi-shop-balance');
+  const stage = app.querySelector('#kiwi-shop-preview');
+  const status = app.querySelector('#kiwi-shop-status');
+  const grid = app.querySelector('.kiwi-shop-items');
+  const categories = app.querySelector('.kiwi-shop-categories');
+
+  function updateShop(animate = false) {
+    const available = shopBalance(shop);
+    balance.textContent = available + ' XP to spend';
+    categories.querySelectorAll('button').forEach(button => {
+      button.setAttribute('aria-pressed', button.dataset.shopCategory === category);
+    });
+    stage.innerHTML = kiwiShopStage(shop.equipped, preview);
+    grid.innerHTML = Object.entries(shopItems).filter(([, item]) => item.category === category).map(([id, item]) => {
+      const owned = shop.owned.includes(id);
+      const equipped = shop.equipped[category] === id;
+      const action = owned ? (equipped ? 'Unequip' : 'Equip') : 'Buy · ' + item.price + ' XP';
+      return `<article class="card kiwi-shop-item">
+        <h3><span aria-hidden="true">${item.icon}</span> ${item.name}</h3><p>${item.description}</p>
+        <div><button type="button" class="kiwi-shop-preview" data-shop-preview="${id}" aria-label="Preview ${item.name}">Preview</button>
+        <button type="button" data-shop-buy="${id}" aria-label="${owned ? action + ' ' + item.name : 'Buy ' + item.name + ' for ' + item.price + ' XP'}" ${!owned && available < item.price ? 'disabled' : ''}>${action}</button></div></article>`;
+    }).join('');
+
+    if (!animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const active = preview || shop.equipped[category];
+    const moves = {
+      hop: ['translateY(0)', 'translateY(-15px)', 'translateY(0)', 'translateY(-10px)', 'translateY(0)'],
+      shuffle: ['rotate(0)', 'translateX(-10px) rotate(-8deg)', 'translateX(10px) rotate(8deg)', 'rotate(0)'],
+      peck: ['rotate(0)', 'translateX(8px) rotate(16deg)', 'rotate(0)']
+    };
+    const transforms = moves[category === 'treat' && active ? 'peck' : active];
+    if (transforms) stage.querySelector('svg').animate?.(transforms.map(transform => ({transform})), {duration: 760, easing: 'ease-in-out'});
+  }
+
+  categories.addEventListener('click', event => {
+    const next = event.target.closest('[data-shop-category]')?.dataset.shopCategory;
+    if (!next) return;
+    category = next;
+    preview = '';
+    status.textContent = '';
+    updateShop();
+  });
+
+  grid.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    const id = button.dataset.shopPreview || button.dataset.shopBuy;
+    const item = shopItems[id];
+    if (!item || item.category !== category) return;
+    if (button.dataset.shopPreview) {
+      preview = id;
+      updateShop(true);
+      grid.querySelector(`[data-shop-preview="${id}"]`).focus();
+      status.textContent = 'Previewing ' + item.name + '.';
+      return;
+    }
+
+    shop = readKiwiShop();
+    const owned = shop.owned.includes(id);
+    if (!owned && shopBalance(shop) < item.price) {
+      updateShop();
+      status.textContent = 'You need more XP for this item.';
+      return;
+    }
+    const next = {owned: owned ? shop.owned : [...shop.owned, id], equipped: {...shop.equipped}};
+    const removing = next.equipped[category] === id;
+    if (removing) delete next.equipped[category];
+    else next.equipped[category] = id;
+    try {
+      localStorage.setItem(SHOP_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      status.textContent = 'Couldn’t save this change. Allow browser storage and try again.';
+      return;
+    }
+    shop = next;
+    preview = '';
+    updateShop(!removing);
+    grid.querySelector(`[data-shop-buy="${id}"]`).focus();
+    status.textContent = item.name + (removing ? ' unequipped.' : owned ? ' equipped.' : ' bought and equipped.');
+  });
+  updateShop();
+}
+
 function renderKiwiProgress(done, total) {
   const growth = done / total * 100;
   const bird = kiwi.replace('><ellipse', '><g><ellipse').replace('</svg>', '</g></svg>');
@@ -242,9 +415,13 @@ function completeLesson(n) {
     try { localStorage.setItem('kiwi-progress', JSON.stringify(done)); } catch {}
     window.kiwiLeaderboard?.sync(done).catch(() => {});
   }
-  document.querySelector('#xp').textContent = done.length * 100 + ' XP';
+  document.querySelector('#xp').textContent = done.length * XP_PER_PRACTICE + ' XP';
 }
-function render(){document.querySelector('#xp').textContent=done.length*100+' XP';let route=location.hash.slice(1)||'home';
+function render(){document.querySelector('#xp').textContent=done.length*XP_PER_PRACTICE+' XP';let route=location.hash.slice(1)||'home';
+if (route === 'kiwi-shop') {
+  mountKiwiShop();
+  return;
+}
 if (route === 'leaderboard' && window.kiwiLeaderboard) {
   window.kiwiLeaderboard.mount(app, () => done);
   return;
@@ -273,7 +450,7 @@ if(window.mountKiwiTopicLesson){
   });
   return;
 }
-let l=lessons[n];app.innerHTML=`<section class="lesson"><a href="#learn">← All lessons</a><p class="eyebrow">LESSON ${n+1} OF ${lessons.length}</p><h1 style="font-size:42px">${l[0]}</h1><p>${l[2]}</p><div class="card basics-practice basics-activity"><h2>Try it yourself</h2><p>Write your own prompt and get feedback here.</p><details class="basics-example"><summary>See an example</summary><div class="prompt">${l[3]}</div></details><div id="lesson-practice"></div></div><h2>Quick check</h2><p>${l[4]}</p>${l[5].map((o,i)=>`<button class="option" data-i="${i}">${o}</button>`).join('')}<p id="feedback" role="status"></p><button id="next" hidden>Continue →</button></section>`;window.mountKiwiLessonPractice?.(document.querySelector('#lesson-practice'),n);document.querySelectorAll('.option').forEach(b=>b.onclick=()=>{if(Number(b.dataset.i)===l[6]){completeLesson(n);document.querySelector('#feedback').textContent='Correct! Great work. Lesson complete.';document.querySelector('#next').hidden=false;document.querySelectorAll('.option').forEach(x=>x.disabled=true)}else{document.querySelector('#feedback').textContent='Not quite. Review the explanation and try again.'}});document.querySelector('#next').onclick=()=>location.hash=n+1<lessons.length?'lesson-'+(n+1):'learn';return}let cards=lessons.map((l,i)=>`<article class="card"><p class="eyebrow">LESSON ${i+1} · ${done.includes(i)?'COMPLETE':'100 XP'}</p><h2>${l[0]}</h2><p class="muted">${l[1]}</p><button onclick="location.hash='lesson-${i}'">${done.includes(i)?'Review':'Start lesson'} →</button></article>`).join('');const chapterCount=window.kiwiCourse?.count??10;const chaptersDone=window.kiwiCourse?.progress(done)??0;const chapterMarkup=route==='home'?window.kiwiCourse?.overview(done)??'':window.kiwiCourse?.catalogue(done)||`<h2>Explore lessons</h2><div class="grid">${cards}</div>`;app.innerHTML=(route==='home'?`<div class="course-price-entry"><button type="button" id="show-course-price" aria-haspopup="dialog">How much is this course?</button></div><section class="hero course-hero"><div><h1>Learn ChatGPT by doing</h1><p>Use ChatGPT Free to make everyday tasks easier, save time at work, and learn or create something new.</p><button onclick="location.hash='learn'">Explore chapters →</button></div><div class="mascot">${kiwi}<p>I'm your little guide to the world of AI.</p></div></section>`:'<h1 style="font-size:42px">Your learning journey</h1>')+`<section class="card"><h2>Your progress</h2><p>${chaptersDone} of ${chapterCount} chapters completed</p>${renderKiwiProgress(chaptersDone, chapterCount)}</section>`+chapterMarkup;window.mountKiwiFeed?.(app)}window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});render();
+let l=lessons[n];app.innerHTML=`<section class="lesson"><a href="#learn">← All lessons</a><p class="eyebrow">LESSON ${n+1} OF ${lessons.length}</p><h1 style="font-size:42px">${l[0]}</h1><p>${l[2]}</p><div class="card basics-practice basics-activity"><h2>Try it yourself</h2><p>Write your own prompt and get feedback here.</p><details class="basics-example"><summary>See an example</summary><div class="prompt">${l[3]}</div></details><div id="lesson-practice"></div></div><h2>Quick check</h2><p>${l[4]}</p>${l[5].map((o,i)=>`<button class="option" data-i="${i}">${o}</button>`).join('')}<p id="feedback" role="status"></p><button id="next" hidden>Continue →</button></section>`;window.mountKiwiLessonPractice?.(document.querySelector('#lesson-practice'),n);document.querySelectorAll('.option').forEach(b=>b.onclick=()=>{if(Number(b.dataset.i)===l[6]){completeLesson(n);document.querySelector('#feedback').textContent='Correct! Great work. Lesson complete.';document.querySelector('#next').hidden=false;document.querySelectorAll('.option').forEach(x=>x.disabled=true)}else{document.querySelector('#feedback').textContent='Not quite. Review the explanation and try again.'}});document.querySelector('#next').onclick=()=>location.hash=n+1<lessons.length?'lesson-'+(n+1):'learn';return}let cards=lessons.map((l,i)=>`<article class="card"><p class="eyebrow">LESSON ${i+1} · ${done.includes(i)?'COMPLETE':'100 XP'}</p><h2>${l[0]}</h2><p class="muted">${l[1]}</p><button onclick="location.hash='lesson-${i}'">${done.includes(i)?'Review':'Start lesson'} →</button></article>`).join('');const chapterCount=window.kiwiCourse?.count??10;const chaptersDone=window.kiwiCourse?.progress(done)??0;const chapterMarkup=route==='home'?window.kiwiCourse?.overview(done)??'':window.kiwiCourse?.catalogue(done)||`<h2>Explore lessons</h2><div class="grid">${cards}</div>`;app.innerHTML=(route==='home'?`<div class="course-price-entry"><button type="button" id="show-course-price" aria-haspopup="dialog">How much is this course?</button></div><section class="hero course-hero"><div><h1>Learn ChatGPT by doing</h1><p>Use ChatGPT Free to make everyday tasks easier, save time at work, and learn or create something new.</p><button onclick="location.hash='learn'">Explore chapters →</button></div><a href="#kiwi-shop" class="mascot kiwi-shop-link" aria-label="Open the Kiwi Shop">${kiwiShopStage(readKiwiShop().equipped)}<strong>Visit the Kiwi Shop →</strong></a></section>`:'<h1 style="font-size:42px">Your learning journey</h1>')+`<section class="card"><h2>Your progress</h2><p>${chaptersDone} of ${chapterCount} chapters completed</p>${renderKiwiProgress(chaptersDone, chapterCount)}</section>`+chapterMarkup;window.mountKiwiFeed?.(app)}window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});render();
 const coursePriceDialog = document.querySelector('#course-price');
 const coursePricePrompt = document.querySelector('#course-price-prompt');
 const coursePriceStatus = document.querySelector('#course-price-status');
