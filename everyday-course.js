@@ -22,13 +22,13 @@
           'Try swapping in your own clues and asking ChatGPT to explain why each suggestion fits.',
           'What’s the children’s book where a girl falls down a rabbit hole and attends an unusual tea party? Give me the most likely title and explain which clues match.',
           [[/book|title/i,'Name the kind of thing you’re trying to identify.'],[/clue|remember/i,'Include the details you remember.'],[/explain|fit|uncertain|unsure/i,'Ask what fits and where the answer is uncertain.']]],
-        ['Turn a spoken grocery list into a prompt',
-          'A voice draft came out as “spin it” instead of “spinach”. You have spinach, eggs, and cooked potatoes. The spinach needs using first.',
-          'Correct the transcript and ask for one dinner from that list. Try your device’s dictation in the box if you like, or type it.',
-          'I have spinach, eggs, and cooked potatoes. The spinach needs using first. Suggest one dinner using those ingredients and tell me what pantry extras, if any, it needs.',
+        ['Fix a word ChatGPT misheard',
+          'You say “spinach” into ChatGPT’s microphone. The microphone turns your speech into a message you can edit, but it writes “spin it”.',
+          'The spinach needs using soon. Try adding that detail to your message so the recipe uses it up. You can also ask which extra ingredients are optional.',
+          'I have spinach, eggs and cooked potatoes. Suggest a dinner that uses up the spinach first. List any optional extras.',
           [[/spinach/i,'Correct “spin it” to “spinach” before sending.'],[/eggs?.*potato|potato.*eggs?/is,'Keep the eggs and potatoes in the list.'],[/use.*first|first.*use|use soon|needs using|prioriti/i,'Say the spinach should be used first.']],
-          'I have spin it, eggs, and cooked potatoes. Use the spin it first. Suggest one dinner and list any pantry extras.',
-          'ChatGPT’s Dictate microphone creates an editable transcript. Review ingredient names and quantities before you send it. This practice uses a sample transcript and works with typing.'],
+          'I have spin it, eggs and cooked potatoes. What can I make for dinner?',
+          'In the message below, change “spin it” to “spinach”, then click “Try it”. You can do the whole exercise in this text box.'],
         ['Cook what you already have',
           'You have chickpeas, half a capsicum, tomatoes, and rice. The capsicum needs using soon. You want two distinct ways to use it up.',
           'Ask for two simple meals with a use-soon ingredient.',
@@ -307,12 +307,10 @@
         <h2>Example prompt</h2><p id="discovery-example-prompt">${example}</p>
         <button type="button" id="discovery-show">See the reply · +${attemptXP} XP</button>
       </section>` : `<form class="card everyday-prompt">
-        <label for="everyday-draft">What would you ask ChatGPT?</label>
-        <p>Try it in your own words. Your first attempt earns ${attemptXP} XP.</p>
+        <label for="everyday-draft">${transcript ? 'Edit the sample message' : 'What would you ask ChatGPT?'}</label>
+        <p>${transcript ? '' : 'Try it in your own words. '}Your first attempt earns ${attemptXP} XP.</p>
         <textarea id="everyday-draft" required rows="4" maxlength="3000" placeholder="Write your first attempt."></textarea>
-        <div class="everyday-actions"><button type="submit">Try it</button>
-          ${transcript ? '<button type="button" data-example-transcript>Load sample transcript</button>' : ''}
-        </div>
+        <div class="everyday-actions"><button type="submit">Try it</button></div>
       </form>`}
       <div class="everyday-feedback" id="everyday-feedback" role="status"></div>
       <section class="card discovery-reply" id="discovery-reply" hidden>
@@ -369,20 +367,11 @@
       return 'Try one change that would make the reply easier to use. Give it one more detail or ask for a more practical format.';
     };
 
-    if (field) field.value = typeof saved.draft === 'string' ? saved.draft : '';
+    if (field) field.value = typeof saved.draft === 'string' ? saved.draft : transcript || '';
     showReward();
     find('#everyday-title').focus({preventScroll:true});
     field?.addEventListener('input',()=>update({draft:field.value}));
     second.addEventListener('input',()=>update({revisionDraft:second.value}));
-    find('[data-example-transcript]')?.addEventListener('click',()=>{
-      if (field.value.trim()) {
-        feedback.textContent = 'Clear your draft first if you want to replace it with the sample transcript.';
-      } else {
-        field.value = transcript;
-        update({draft:field.value});
-      }
-      field.focus();
-    });
     show?.addEventListener('click',()=>{
       if (tried(saved)) return;
       update({attempted:true});
