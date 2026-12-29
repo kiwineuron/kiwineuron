@@ -28,11 +28,12 @@
   };
   // The attachment surfaces use the same coordinates as the painted body mesh.
   const profile = [
-    [19, .1, .1, 16], [24, 15, 17, 18], [31, 23, 24, 18],
-    [40, 28, 25, 17], [53, 30, 27, 18], [65, 31, 27, 17], [75, 32, 32, 13],
-    [85, 39, 39, 6], [96, 48, 48, 1], [110, 55, 53, -1], [125, 58, 56, -2],
-    [140, 56, 54, -4], [154, 48, 45, -4], [164, 38, 35, -4], [172, 23, 24, -4],
-    [177, 1, 1, -4]
+    [20, .1, .1, 9], [25, 10, 10, 9], [31, 18, 19, 10],
+    [39, 24, 25, 13], [51, 28, 29, 16], [59, 30, 28, 16],
+    [68, 29, 30, 9], [76, 37, 39, -4], [85, 43, 45, -16],
+    [96, 49, 54, -19], [110, 54, 61, -20], [123, 55, 64, -23],
+    [137, 51, 59, -24], [151, 43, 52, -23], [162, 34, 41, -25],
+    [170, 21, 28, -24], [178, .2, .2, -23]
   ];
   const tau = Math.PI * 2;
   const wardrobe = Object.fromEntries(Object.entries(items).map(([id, entry]) => {
@@ -41,7 +42,8 @@
   }));
   const shaded = (rgb, factor) => rgb.map(value => Math.max(0,Math.min(255,Math.round(value*factor))));
 
-  function aroundBody(y, angle, clearance) {
+  function bodySection(y) {
+    y = Math.max(profile[0][0],Math.min(profile.at(-1)[0],y));
     const upper = Math.max(1,profile.findIndex(section => section[0] >= y));
     const a = profile[upper-1], b = profile[upper];
     const previous = profile[Math.max(0,upper-2)], next = profile[Math.min(profile.length-1,upper+1)];
@@ -52,7 +54,12 @@
       const bSlope = (next[index]-a[index])*width/(next[0]-a[0]);
       return (1-t)*(1-t)*((1+2*t)*a[index]+t*aSlope) + t*t*((3-2*t)*b[index]+(t-1)*bSlope);
     };
-    return [(blend(1)+clearance)*Math.sin(angle),y,blend(3)+(blend(2)+clearance)*Math.cos(angle)];
+    return [blend(1),blend(2),blend(3)];
+  }
+
+  function aroundBody(y, angle, clearance) {
+    const [width,depth,center] = bodySection(y);
+    return [(width+clearance)*Math.sin(angle),y,center+(depth+clearance)*Math.cos(angle)];
   }
 
   function makeParts(outfit) {
@@ -166,9 +173,11 @@
       const color=boot?[85,113,70]:[54,117,121];
       for(const side of [-1,1]){
         const part=side<0?64:128;
-        ball([side*31,192,12],[19,9,18],color,part,(v,u,p)=>{
-          if(p[1]>196) return boot?[43,50,39]:[232,222,190];
-          if(!boot && p[2]>7 && p[2]<23 && Math.abs(p[0]-side*31)<8 && (p[2]%5)>2.7) return [227,218,193];
+        const step=side<0?0:6.5;
+        const rear=side<0?-30:-13;
+        ball([side*31,192-step,rear+17],[19,9,21],color,part,(v,u,p)=>{
+          if(p[1]>196-step) return boot?[43,50,39]:[232,222,190];
+          if(!boot && p[2]>rear+12 && p[2]<rear+29 && Math.abs(p[0]-side*31)<8 && (p[2]%5)>2.7) return [227,218,193];
           return color;
         });
         if(boot) {
@@ -178,7 +187,7 @@
             const lip=Math.exp(-edge*edge);
             const width=9+2.8*v+1.3*lip;
             const depth=9+5*v+1.3*lip;
-            return {point:[side*(28+3*v)+width*Math.sin(angle),173+23*v,-4+12*v+depth*Math.cos(angle)],part};
+            return {point:[side*(28+3*v)+width*Math.sin(angle),173-step+23*v,rear-2+12*v+depth*Math.cos(angle)],part};
           },v=>v<.13?[106,132,84]:color,true,4);
         }
       }
@@ -193,10 +202,10 @@
         const brim=Math.max(0,1-Math.abs(.87-v)*10)*2;
         const width=(33+brim+rib)*crown;
         const depth=(32+brim+rib)*crown;
-        const point=[width*Math.sin(angle),y+1.3*v*Math.cos(angle),18+depth*Math.cos(angle)];
+        const point=[width*Math.sin(angle),y+1.3*v*Math.cos(angle),12+depth*Math.cos(angle)];
         return {point,part:63};
       },(v,u)=>shaded(color,.95+.08*Math.cos(u*tau)+.035*Math.cos(u*100*Math.PI)+(v>.81?-.06:0)),true,2);
-      ball([1,10,18],[7,7,7],[182,83,126],63,undefined,2);
+      ball([1,10,12],[7,7,7],[182,83,126],63,undefined,2);
     }
     function monocle() {
       const gold=[221,177,70];
@@ -226,6 +235,7 @@
       }
       parts[index*16+9]=part;
       parts[index*16+10]=materials[index];
+      writer.setInt16(index*16+14,Math.round(bodySection(vertices[index*3+1])[2]*128),true);
       for(let coordinate=0;coordinate<3;coordinate++) writer.setInt8(index*16+11+coordinate,normals[index*3+coordinate]);
     });
     return {parts,triangles:Uint16Array.from(triangles),vertexCount:joints.length};
