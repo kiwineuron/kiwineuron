@@ -13,7 +13,7 @@
       'Try turning on a nearby light, steadying the phone against a solid surface, or tapping the pet’s eyes on screen to set focus. Take a comparison photo after each change.'
     ],
     [
-      'The two Green Market entries match on merchant, amount (NZ$24.80), and date (6 June), so they might be a duplicate. Check the original receipt and the merchant’s transaction record before deciding. The statement alone cannot confirm whether both purchases were made.',
+      'Example reply format: “I checked the official electricity network outage page for [suburb] at [time checked]. It reports [current status]. I also found [brief summary of recent local reports, if any]. The official page was updated at [time].” The bracketed text must come from live search results. This is a practice example, not a current outage report.',
       'The difference is NZ$16 per week. Across four weeks that is 16 × 4 = NZ$64 in this example.',
       'Desk A fits at 95 cm and NZ$120. Desk B is 5 cm too wide and NZ$20 over budget. Check chair clearance and delivery before choosing.',
       'Layout A puts the desk beneath the window and the bed along the opposite wall. Layout B puts the desk on the adjacent wall, with the chair facing sideways to the window. Both leave a path from the door. Check the desk depth and chair clearance against your own measurements.',
