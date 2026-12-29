@@ -23,14 +23,16 @@
     scarf: [97, 111, 55], 'scarf-berry': [164, 58, 75],
     'scarf-blue': [79, 137, 177], 'scarf-gold': [184, 133, 41],
     varsity: [49, 67, 99], hoodie: [131, 105, 163],
-    'zip-jacket': [155, 64, 41], suit: [56, 58, 71]
+    'zip-jacket': [155, 64, 41], suit: [56, 54, 53],
+    raincoat: [211, 149, 35], 'raincoat-blue': [65, 116, 162]
   };
   // The attachment surfaces use the same coordinates as the painted body mesh.
   const profile = [
-    [21, 1, 2, 21], [25, 13, 14, 20], [31, 22, 22, 18],
+    [19, .1, .1, 16], [24, 15, 17, 18], [31, 23, 24, 18],
     [40, 28, 25, 17], [53, 30, 27, 18], [65, 31, 27, 17], [75, 32, 32, 13],
     [85, 39, 39, 6], [96, 48, 48, 1], [110, 55, 53, -1], [125, 58, 56, -2],
-    [140, 56, 54, -4], [154, 48, 45, -4], [164, 38, 35, -4], [172, 23, 24, -4]
+    [140, 56, 54, -4], [154, 48, 45, -4], [164, 38, 35, -4], [172, 23, 24, -4],
+    [177, 1, 1, -4]
   ];
   const tau = Math.PI * 2;
   const wardrobe = Object.fromEntries(Object.entries(items).map(([id, entry]) => {
@@ -42,12 +44,18 @@
   function aroundBody(y, angle, clearance) {
     const upper = Math.max(1,profile.findIndex(section => section[0] >= y));
     const a = profile[upper-1], b = profile[upper];
+    const previous = profile[Math.max(0,upper-2)], next = profile[Math.min(profile.length-1,upper+1)];
     const t = (y-a[0])/(b[0]-a[0]);
-    const blend = index => a[index]+(b[index]-a[index])*t;
+    const blend = index => {
+      const width = b[0]-a[0];
+      const aSlope = (b[index]-previous[index])*width/(b[0]-previous[0]);
+      const bSlope = (next[index]-a[index])*width/(next[0]-a[0]);
+      return (1-t)*(1-t)*((1+2*t)*a[index]+t*aSlope) + t*t*((3-2*t)*b[index]+(t-1)*bSlope);
+    };
     return [(blend(1)+clearance)*Math.sin(angle),y,blend(3)+(blend(2)+clearance)*Math.cos(angle)];
   }
 
-  function makeParts(outfit, base, paintedArticle) {
+  function makeParts(outfit) {
     const joints = [];
     const vertices = [];
     const colors = [];
@@ -89,11 +97,15 @@
     }
     function jacket(id) {
       const baseColor=palette[id];
+      const raincoat=id==='raincoat'||id==='raincoat-blue';
       surface(62,160,(v,u)=>{
         const angle=tau*u;
-        const y=80+83*v+4*Math.sin(Math.PI*v)*(-Math.cos(angle));
-        const fold=1.65*Math.sin(angle*7+v*4)*Math.sin(v*Math.PI);
-        return {point:aroundBody(y,angle,5+fold)};
+        const collar=77+5*Math.cos(angle);
+        const hem=162+3*Math.cos(angle*2);
+        const y=collar+(hem-collar)*v;
+        const fold=1.4*Math.sin(angle*6+v*7)*Math.sin(v*Math.PI);
+        const edge=Math.min(1,Math.min(v,1-v)*26);
+        return {point:aroundBody(y,angle,-1+edge*(5.5+fold))};
       },(v,u)=>{
         const a=Math.min(u,1-u);
         let fabric=baseColor;
@@ -115,30 +127,37 @@
           if(v>.14 && v<.60 && a<.017*(1-v/1.7)) fabric=[150,37,53];
           if(v>.12 && v<.67 && a>=.108*(1-v) && a<.137*(1-v)) fabric=[77,80,89];
           if(v>.62 && v<.69 && a<.009) fabric=[142,128,110];
+        }else if(raincoat){
+          if(a<.009) fabric=shaded(baseColor,.77);
+          if(a>.012 && a<.022 && Math.abs((v+.02)%.2)<.014) fabric=[59,51,41];
         }
         return shaded(fabric,.94+.08*Math.cos(u*tau+.65));
       },true,9);
-      if(id==='hoodie'){
+      if(id==='hoodie'||raincoat){
         // Folded hood follows the shoulders at the back, clear of the scarf.
         surface(17,64,(v,u)=>{
           const angle=Math.PI*.62+u*Math.PI*.76;
-          const y=77+29*v+4*Math.cos(angle);
-          return {point:aroundBody(y,angle,7+12*Math.sin(Math.PI*v)*Math.sin(Math.PI*u))};
-        },(v,u)=>shaded(baseColor,.83+.20*Math.sin(v*Math.PI)+.08*Math.cos(u*tau)),false,9);
+          const middle=Math.sin(Math.PI*u);
+          const y=78+(17+13*middle)*v+3*Math.cos(angle);
+          const fold=Math.sin(Math.PI*v)*middle;
+          return {point:aroundBody(y,angle,-.5+12*fold+1.3*Math.sin(v*9)*fold)};
+        },(v,u)=>shaded(baseColor,.79+.19*Math.sin(v*Math.PI)+.07*Math.cos(u*tau)),false,raincoat?4:3);
       }
     }
     function scarf(id) {
       const color=palette[id];
-      const clearance=outfit.outerwear ? 10 : 5;
+      const clearance=outfit.outerwear ? 6 : 3;
       surface(24,136,(v,u)=>{
         const angle=tau*u;
-        const y=69+22*v+3*Math.cos(angle);
-        return {point:aroundBody(y,angle,clearance+.55*Math.sin(v*7*Math.PI))};
+        const y=66+21*v+4*Math.cos(angle)+1.2*Math.sin(angle*2+v*2);
+        const roll=Math.sin(v*Math.PI)**.6;
+        return {point:aroundBody(y,angle,-.5+roll*(clearance+2+.7*Math.sin(v*7*Math.PI))),part:Math.round(46*(1-v))};
       },(v,u)=>shaded(color,.91+.1*Math.cos(u*tau+.3)+.045*Math.sin(v*7*Math.PI)),true,2);
       for(const side of [-1,1]){
         surface(23,25,(v,u)=>{
-          const angle=side*(.17+.10*v)+(u-.5)*.24;
-          return {point:aroundBody(86+v*(side===1?35:29),angle,clearance+2+(1-v)*2)};
+          const angle=side*(.16+.11*v)+(u-.5)*.25;
+          const y=80+v*(side===1?37:30)+Math.sin(u*Math.PI)*v;
+          return {point:aroundBody(y,angle,clearance+2+1.2*Math.cos(u*8)+2*(1-v)),part:Math.round(11*(1-v))};
         },(v,u)=>shaded(color,.94+.045*Math.cos(u*32)),false,2);
       }
     }
@@ -147,40 +166,54 @@
       const color=boot?[85,113,70]:[54,117,121];
       for(const side of [-1,1]){
         const part=side<0?64:128;
-        ball([side*31,191,11],[16,8,22],color,part,(v,u,p)=>{
-          if(p[1]>194) return boot?[43,50,39]:[232,222,190];
-          if(!boot && p[2]>7 && p[2]<23 && Math.abs(p[0]-side*31)<9 && (p[2]%5)>2.4) return [227,218,193];
+        ball([side*31,192,12],[19,9,18],color,part,(v,u,p)=>{
+          if(p[1]>196) return boot?[43,50,39]:[232,222,190];
+          if(!boot && p[2]>7 && p[2]<23 && Math.abs(p[0]-side*31)<8 && (p[2]%5)>2.7) return [227,218,193];
           return color;
         });
-        if(boot) ball([side*30,180,2],[10,14,11],color,part,(v,u,p)=>p[1]<172?[118,142,92]:color);
+        if(boot) {
+          surface(20,48,(v,u)=>{
+            const angle=u*tau;
+            const edge=(v-.065)/.052;
+            const lip=Math.exp(-edge*edge);
+            const width=9+2.8*v+1.3*lip;
+            const depth=9+5*v+1.3*lip;
+            return {point:[side*(28+3*v)+width*Math.sin(angle),173+23*v,-4+12*v+depth*Math.cos(angle)],part};
+          },v=>v<.13?[106,132,84]:color,true,4);
+        }
       }
     }
     function beanie() {
       const color=[149,54,93];
       surface(25,84,(v,u)=>{
-        const y=19+27*v;
         const angle=u*tau;
-        const rib=.85*Math.cos(u*100*Math.PI);
-        const point=aroundBody(Math.max(21,y),angle,4.7+rib);
-        point[1]=y+.6*Math.cos(angle);
+        const y=12+29*v;
+        const rib=.45*Math.cos(u*100*Math.PI);
+        const crown=Math.sin(Math.PI*v/2)**.63;
+        const brim=Math.max(0,1-Math.abs(.87-v)*10)*2;
+        const width=(33+brim+rib)*crown;
+        const depth=(32+brim+rib)*crown;
+        const point=[width*Math.sin(angle),y+1.3*v*Math.cos(angle),18+depth*Math.cos(angle)];
         return {point,part:63};
       },(v,u)=>shaded(color,.95+.08*Math.cos(u*tau)+.035*Math.cos(u*100*Math.PI)+(v>.81?-.06:0)),true,2);
-      ball([1,17,18],[8,8,8],[182,83,126],63,undefined,2);
+      ball([1,10,18],[7,7,7],[182,83,126],63,undefined,2);
     }
     function monocle() {
       const gold=[221,177,70];
       surface(64,12,(v,u)=>{
-        const a=tau*v,b=tau*u,r=9.7+1.45*Math.cos(b);
-        return {point:[-14+Math.cos(a)*r,55+Math.sin(a)*r,44+Math.cos(a)*r*.43+1.45*Math.sin(b)],part:63};
+        const a=tau*v,b=tau*u,r=8.5+1.05*Math.cos(b);
+        const across=Math.cos(a)*r, depth=1.05*Math.sin(b);
+        return {point:[-22+across*.81-depth*.59,53.5+Math.sin(a)*r,40+across*.59+depth*.81],part:63};
       },(v,u)=>shaded(gold,.89+.09*Math.cos(tau*u)+.07*Math.sin(tau*v)),true,8);
       for(let i=0;i<11;i++){
         const v=i/10;
-        ball([-22-10*v,62+18*v,40-12*v],[1.12,1.25,1.12],gold,63,undefined,8);
+        const point=aroundBody(60+21*v,-.9-.18*v,4);
+        ball(point,[.9,1.2,.9],gold,Math.round(63-42*v),undefined,8);
       }
     }
 
-    if (outfit.outerwear && base === 'bare' && paintedArticle !== 'outerwear') jacket(outfit.outerwear);
-    if (outfit.neckwear && base !== 'scarf' && paintedArticle !== 'neckwear') scarf(outfit.neckwear);
+    if (outfit.outerwear) jacket(outfit.outerwear);
+    if (outfit.neckwear) scarf(outfit.neckwear);
     if (outfit.footwear) footwear(outfit.footwear);
     if (outfit.headwear) beanie();
     if (outfit.eyewear) monocle();
