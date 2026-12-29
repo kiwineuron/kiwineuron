@@ -13,7 +13,7 @@
       'Try turning on a nearby light, steadying the phone against a solid surface, or tapping the pet’s eyes on screen to set focus. Take a comparison photo after each change.'
     ],
     [
-      'Groceries: NZ$72 + NZ$24 = NZ$96. Bus fares: NZ$16. Takeaways: NZ$28. Streaming: NZ$15. Total: NZ$155. Groceries were the largest category in this sample. That gives you a clearer picture of this week’s spending without assuming you need to change anything.',
+      'Groceries: NZ$72 + NZ$24 = NZ$96. Bus fares: NZ$16. Takeaways: NZ$28. Streaming: NZ$15. Total: NZ$155. Groceries were the largest category at NZ$96.',
       'The difference is NZ$16 per week. Across four weeks that is 16 × 4 = NZ$64 in this example.',
       'Desk A fits at 95 cm and NZ$120. Desk B is 5 cm too wide and NZ$20 over budget. Check chair clearance and delivery before choosing.',
       'Layout A puts the desk beneath the window and the bed along the opposite wall. Layout B puts the desk on the adjacent wall, with the chair facing sideways to the window. Both leave a path from the door. Check the desk depth and chair clearance against your own measurements.',

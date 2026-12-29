@@ -68,8 +68,8 @@
       outcome: 'Use sample prices and measurements to compare options, picture a room layout, and get advice you can test.',
       lessons: [
         ['Sort a sample week of spending',
-          'You want to see where your money went last week before deciding whether you want to change anything. Here are sample expenses from that week, all in New Zealand dollars: groceries cost NZ$72 on one trip and NZ$24 on another, bus fares cost NZ$16, takeaways cost NZ$28, and streaming costs NZ$15.',
-          'Ask ChatGPT to group the expenses and show the totals so you can see which categories took the most. Use the sample numbers.',
+          'Your note of last week’s expenses lists two grocery trips at NZ$72 and NZ$24, bus fares at NZ$16, takeaways at NZ$28, and streaming at NZ$15. Write a question for ChatGPT asking which category cost the most. Ask it to combine the grocery trips and show each category total and the overall total.',
+          'Include both grocery amounts and ask for the totals so you can check the comparison.',
           'I want to understand where my money went last week before deciding whether to change anything. Here are my sample expenses in NZ dollars: groceries cost NZ$72 on one trip and NZ$24 on another, bus fares cost NZ$16, takeaways cost NZ$28, and streaming costs NZ$15. Group them by category, show each subtotal and the overall total, and tell me which category cost the most.',
           [[/72.*24|24.*72/is,'Include both grocery trips.'],[/categor|group/i,'Ask for the expenses to be grouped by category.'],[/total|subtotal/i,'Ask for totals so you can compare the categories.']]],
         ['Test a small savings change',
