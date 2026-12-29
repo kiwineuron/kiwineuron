@@ -2,64 +2,9 @@
   const tracks = [
     {
       title: 'Everyday life',
-      description: 'Get clearer answers, make a plan, and spend less time on everyday decisions.',
+      description: 'Make meals from what you have, sort everyday spending, and practise language and study skills with ChatGPT.',
       theme: 'everyday',
-      chapters: [
-        {
-          title: 'Get everyday help with ChatGPT',
-          description: 'Learn the chat controls while solving small, everyday problems, from caring for a plant to planning your next bike ride.',
-          outcome: 'Ask a useful question, build on the answer, and find the conversation again when you need it.',
-          practice: 0,
-          lessons: [
-            'Ask a practical question about something at home',
-            'Ask a follow-up to narrow down what to try',
-            'Get a plain-language explanation you can act on',
-            'Ask for an example you could try yourself',
-            'Edit a broad question to fit your situation',
-            'Keep one useful tip from a reply using Copy',
-            'Find a saved answer using Search chats or Ctrl + K (Windows) / Command + K (macOS)',
-            'Put the task and its details on separate lines',
-            'Try Temporary Chat for a one-off, low-stakes question',
-            'Start a fresh chat and work through a question in two turns'
-          ]
-        },
-        {
-          title: 'Get better answers with less back-and-forth',
-          description: 'Give ChatGPT the few details it needs to return something you can actually use.',
-          outcome: 'Write a reusable prompt that turns a rough idea into a practical plan.',
-          practice: 1,
-          lessons: [
-            'Turn “help me plan” into one clear request',
-            'Describe who a plan is for and how much time they have',
-            'Ask for ideas that stay within your budget',
-            'Ask for a checklist, table, or three short options',
-            'Show what a useful answer looks like with one example',
-            'Have ChatGPT ask a clarifying question before it drafts',
-            'Use a photo description or pasted notes to add context',
-            'Make a long answer easier to use with one follow-up',
-            'Check what the answer assumed about your situation',
-            'Save a prompt you can reuse for a recurring task'
-          ]
-        },
-        {
-          title: 'Plan your week and simplify decisions',
-          description: 'Turn meals, errands, time limits, and last-minute changes into manageable plans.',
-          outcome: 'Make a realistic weekly plan with priorities, time blocks, and room for changes.',
-          practice: 2,
-          lessons: [
-            'Turn a busy day into a short list of priorities',
-            'Make a meal plan from ingredients you already have',
-            'Turn that meal plan into a shopping list',
-            'Compare two purchases using your actual criteria',
-            'Make a packing list for a weekend away',
-            'Practise what to say in a difficult everyday conversation',
-            'Break a home project into the next three steps',
-            'Find a hobby idea that fits the time you have',
-            'Rework a schedule after an appointment changes',
-            'Save a weekly planning prompt you can use again'
-          ]
-        }
-      ]
+      chapters: window.kiwiEveryday?.chapters || []
     },
     {
       title: 'Work',
@@ -253,6 +198,7 @@
   }
 
   function hasSavedPractice(chapter) {
+    if (chapter.everyday) return window.kiwiEveryday.started(chapter.practice);
     if (chapter.practice === undefined) return false;
     if (chapter.practice !== 0) {
       return Boolean(readSaved('kiwineuron-practice-draft-' + chapter.practice)?.trim());
@@ -271,7 +217,8 @@
     const destination = (chapter, label, practice = false) => {
       const index = chapters.indexOf(chapter);
       return {
-        href: practice && chapter.practice !== undefined ? '#lesson-' + chapter.practice : chapterHref(index),
+        href: practice && chapter.everyday ? window.kiwiEveryday.resume(index)
+          : practice && chapter.practice !== undefined ? '#lesson-' + chapter.practice : chapterHref(index),
         text: `${label} chapter ${index + 1}`
       };
     };
@@ -292,6 +239,7 @@
   function chapterCard(chapter, completed) {
     const index = chapters.indexOf(chapter);
     const status = isComplete(chapter, completed) ? 'Complete'
+      : chapter.everyday ? '10 interactive lessons'
       : chapter.practice === undefined ? 'Outline' : 'Outline + practice';
     return `<li>
       <a class="course-card" href="${chapterHref(index)}">
@@ -326,7 +274,7 @@
     return `<section class="course-catalogue" aria-labelledby="course-title">
       <div class="course-header">
         <h2 id="course-title">Course chapters</h2>
-        <p>${count} chapters · ${lessonCount} planned lessons · about 15 minutes per chapter</p>
+        <p>${count} chapters · ${lessonCount} lessons across the curriculum · about 15 minutes per chapter</p>
         <p>Use a web browser on Windows or macOS. Follow the shortcuts for your keyboard or use the on-screen controls.</p>
         <p>Built around ChatGPT Free. Tool limits and app access can vary. The connected-app chapter includes a practice path without a third-party account.</p>
       </div>
@@ -346,13 +294,13 @@
     const chapter = chapters[index];
     if (!chapter) return null;
     const track = tracks.find(entry => entry.chapters.includes(chapter));
-    const practice = existingLessons[chapter.practice];
+    const practice = chapter.everyday ? undefined : existingLessons[chapter.practice];
     return `<section class="course-detail" data-track="${track.theme}" aria-labelledby="chapter-title">
       <a class="course-back" href="#learn">← All chapters</a>
       <p class="course-order">${track.title} · Chapter ${index + 1} of ${count}</p>
       <h1 id="chapter-title">${chapter.title}</h1>
       <p class="course-summary">${chapter.description}</p>
-      <p class="course-time">${chapter.lessons.length} planned lessons · about 15 minutes</p>
+      <p class="course-time">${chapter.lessons.length} ${chapter.everyday ? 'interactive' : 'planned'} lessons · about 15 minutes</p>
       <div class="course-outcome">
         <h2>What you’ll practise</h2>
         <p>${chapter.outcome}</p>
@@ -362,10 +310,10 @@
         <div><strong>${isComplete(chapter, completed) ? 'Chapter complete' : 'Available practice'}</strong><p>${practice[0]}</p></div>
         <a class="course-button" href="#lesson-${chapter.practice}">${isComplete(chapter, completed) ? 'Review practice' : 'Start practice'} →</a>
       </div>` : ''}
-      <div class="course-outline">
+      ${chapter.everyday ? window.kiwiEveryday.chapterLessons(index) : `<div class="course-outline">
         <h2>Planned lessons</h2>
         <ol>${chapter.lessons.map(lesson => `<li>${lesson}</li>`).join('')}</ol>
-      </div>
+      </div>`}
       <nav class="course-navigation" aria-label="Chapter navigation">
         ${index > 0 ? `<a href="${chapterHref(index - 1)}">← Previous chapter</a>` : ''}
         ${index < count - 1 ? `<a href="${chapterHref(index + 1)}">Next chapter →</a>` : '<a href="#learn">All chapters →</a>'}

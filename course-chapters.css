@@ -131,3 +131,38 @@
 @media (max-width: 630px) {
   .course-hero .mascot svg { width: min(58%, 130px); }
 }
+
+.everyday-lesson-list a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .4rem .8rem;
+  padding: .15rem 0;
+  text-underline-offset: .18em;
+}
+.everyday-lesson-list a > span { color: #31583e; font-weight: 700; font-size: .88rem; }
+.everyday-activity .card { margin-block: .8rem; }
+.everyday-activity h2, .everyday-activity p { margin: .1rem 0 .55rem; }
+.everyday-activity .course-order { margin-top: 1.15rem; }
+.everyday-scenario { background: #eff4e9; border-color: #d4e2cd; }
+.everyday-prompt label { display: block; font-size: 1.22rem; font-weight: 750; }
+.everyday-prompt textarea {
+  display: block;
+  width: 100%;
+  min-height: 8rem;
+  padding: .7rem;
+  border: 1px solid #a1b5a8;
+  border-radius: .65rem;
+  resize: vertical;
+  color: inherit;
+  background: #fff;
+  font: inherit;
+}
+.everyday-actions { display: flex; gap: .6rem; flex-wrap: wrap; margin-top: .75rem; }
+.everyday-actions [data-example-transcript] { background: #e4eddc; color: #174c36; }
+.everyday-feedback:not(:empty) { padding: .8rem 1rem; background: #edf4e9; border-radius: .7rem; }
+.everyday-feedback ul { margin: .4rem 0 0; padding-inline-start: 1.3rem; }
+.everyday-example summary { cursor: pointer; font-weight: 700; }
+.everyday-example[open] p { margin: .55rem 0 0; }
+#everyday-next[hidden] { display: none; }

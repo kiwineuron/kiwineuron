@@ -265,7 +265,7 @@
 .lesson{max-width:760px;margin:auto}.option{display:block;width:100%;text-align:left;background:white;color:#173b2b;border:1px solid #ccd7c9;margin:10px 0}.option:hover{background:#e6eedc}.option:disabled{cursor:default}.prompt{white-space:pre-wrap;background:#eef1e7;padding:18px;border-radius:12px}footer{font-size:13px;color:#52645b;border-top:1px solid #ddd} @media(max-width:650px){.hero{grid-template-columns:1fr;padding:20px 0}nav{gap:12px}header,main{padding:18px}}</style>
 <link rel="stylesheet" href="./visitor-map.css?v=globe-1">
 <link rel="stylesheet" href="./chatgpt-basics.css?v=practical-1">
-<link rel="stylesheet" href="./course-chapters.css?v=resume-1">
+<link rel="stylesheet" href="./course-chapters.css?v=everyday-1">
 <link rel="stylesheet" href="./leaderboard.css?v=1">
 <header><a class="brand" href="#home" style="text-decoration:none">KiwiNeuron</a><nav><a href="#home">Home</a><a href="#learn">Chapters</a><a href="#leaderboard">Leaderboard</a><span class="pill" id="xp">0 XP</span></nav></header><main id="app"></main><footer>KiwiNeuron · Independent AI education. Not affiliated with OpenAI. Progress is stored on this device.</footer>
 <dialog id="course-price" class="course-price-dialog" aria-labelledby="course-price-title">
@@ -281,7 +281,8 @@
   <p class="course-price-status muted" id="course-price-status" role="status"></p>
 </dialog>
 <script src="./chatgpt-basics.js?v=practical-1"></script>
-<script src="./course-chapters.js?v=resume-1"></script>
+<script src="./everyday-course.js?v=1"></script>
+<script src="./course-chapters.js?v=everyday-1"></script>
 <script src="./kiwi-feed.js?v=joint-motion-1"></script>
 <script src="./kiwi-wardrobe.js?v=illustrated-1"></script>
 <script src="./kiwi-turn-3d.js?v=illustrated-1"></script>
@@ -715,7 +716,7 @@ function renderKiwiProgress(done, total) {
     </div>` : ''}
   </div>
   ${done > 0 ? '<p class="course-progress-note">Tap or click the grass to drop an apple for your kiwi.</p><span class="kiwi-progress__sr-only" role="status" data-kiwi-feed-status></span>' : ''}
-  <p class="course-progress-note">Finish a chapter’s available practice to grow the grass. Chapters with outlines only will count once their lessons are available.</p>`;
+  <p class="course-progress-note">Finish a chapter’s practice lessons to grow the grass. Chapters that have an outline will count when practice is available.</p>`;
 }
 function completeLesson(n) {
   if (!done.includes(n)) {
@@ -734,6 +735,15 @@ if (route === 'leaderboard' && window.kiwiLeaderboard) {
   window.kiwiLeaderboard.mount(app, () => done);
   return;
 }
+if(route.startsWith('everyday-')){
+  const match = /^everyday-([1-3])-(10|[1-9])$/.exec(route);
+  if (!match || !window.kiwiEveryday) { location.hash='learn'; return; }
+  const index = Number(match[1])-1;
+  const lesson = Number(match[2])-1;
+  window.kiwiCourse?.rememberChapter(index,true,done);
+  window.kiwiEveryday.mount(app,index,lesson,()=>completeLesson(index),done.includes(index));
+  return;
+}
 if(route.startsWith('chapter-')){
   const chapterIndex=Number(route.slice(8))-1;
   const view=window.kiwiCourse?.chapterPage(chapterIndex,lessons,done);
@@ -743,6 +753,7 @@ if(route.startsWith('chapter-')){
   return;
 }
 if(route.startsWith('lesson-')){let n=Number(route.slice(7));if(!lessons[n]){location.hash='learn';return}
+if (n>=0 && n<3 && window.kiwiEveryday) { location.replace(window.kiwiEveryday.resume(n)); return; }
 window.kiwiCourse?.rememberPractice(n,done);
 if(n===0){
   if(typeof window.mountChatGPTBasics==='function'){
