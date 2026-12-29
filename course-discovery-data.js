@@ -8,7 +8,7 @@
       'For something warm, make a tomato and chickpea stew with diced capsicum and serve it over rice. For a different texture, roast chickpeas with capsicum and serve them over rice with chopped fresh tomato.',
       'For a cup of milk, start with a cup of unsweetened oat milk. Dried herbs are more concentrated, so start with a smaller amount and taste the topping.',
       'Turn the tūī photo into a birdwatching notebook cover, use it on a handmade bookmark, or make a fold-out card with the photo as the centrepiece.',
-      'Make fried rice with eggs, a tomato-and-rice skillet, and a frittata with leftover rice. Shop for tomatoes, greens and an onion. Eggs and rice are already on hand.',
+      'Night 1: Cook extra rice and serve it with a tomato-and-egg skillet. Night 2: Use the leftover rice for egg fried rice with greens. Night 3: Make a frittata with eggs, greens and potatoes. Shopping list: tomatoes, greens and potatoes. Eggs and rice are already on hand.',
       'Pick a secret word and give your partner one drawing to guess it. Then swap roles. To play cooperatively, try to get five shared guesses and pick a new word whenever you get stuck.',
       'Try turning on a nearby light, steadying the phone against a solid surface, or tapping the pet’s eyes on screen to set focus. Take a comparison photo after each change.'
     ],
