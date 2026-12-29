@@ -1,28 +1,28 @@
 (() => {
   const everyday = [
     [
-      'Wash just enough dishes to clear the bench (8 min). Hang the wet laundry (10 min). Write the grocery essentials (5 min). Vacuum later. You have 2 minutes left.',
-      'Clear the bench, then start the 20-minute rice. Take the bins out while the rice cooks. The bins do not block dinner.',
-      'Spend 4 minutes clearing the sink and 6 minutes wiping the bench. Stop at ten minutes, even if the rest of the kitchen is messy.',
+      'Try egg fried rice. Grate the carrot, cook it with the peas, scramble the eggs, then add the cooked rice and heat it through. Soy sauce is optional.',
+      'Flashing blue means the headphones are in pairing mode. Open Bluetooth settings on your phone and select the headphones when their name appears.',
+      'The likely title is Alice’s Adventures in Wonderland by Lewis Carroll. Both clues fit. Alice follows the White Rabbit down a rabbit hole and later attends the Mad Hatter’s tea party.',
       'One option is a spinach and potato frittata. Soften the spinach, add the cooked potato and eggs, and cook until set. Oil, salt and pepper are optional pantry extras.',
-      'Try a quick chickpea, capsicum and tomato rice bowl, or a warm chickpea and capsicum skillet over rice. Both use the remaining capsicum. Oil or seasoning is optional.',
+      'For something warm, make a tomato and chickpea stew with diced capsicum and serve it over rice. For a different texture, roast chickpeas with capsicum and serve them over rice with chopped fresh tomato.',
       'For a cup of milk, start with a cup of unsweetened oat milk. Dried herbs are more concentrated, so start with a smaller amount and taste the topping.',
-      'For two, try rice flour, an egg, milk, a little oil and baking powder. Check the labels on the flour, baking powder and toppings if the gluten-free preference matters.',
+      'Turn the tūī photo into a birdwatching notebook cover, use it on a handmade bookmark, or make a fold-out card with the photo as the centrepiece.',
       'Make fried rice with eggs, a tomato-and-rice skillet, and a frittata with leftover rice. Shop for tomatoes, greens and an onion. Eggs and rice are already on hand.',
-      'Keep the 4 pm pickup fixed. Allow 20 minutes after it for travel. If groceries would put the 6 pm dinner at risk, use what is at home and move shopping to tomorrow.',
-      'Reusable outline. Add ingredients, time and must-do chores, then ask for three dinners, one grouped list and two chores that come first.'
+      'Pick a secret word and give your partner one drawing to guess it. Then swap roles. To play cooperatively, try to get five shared guesses and pick a new word whenever you get stuck.',
+      'Try turning on a nearby light, steadying the phone against a solid surface, or tapping the pet’s eyes on screen to set focus. Take a comparison photo after each change.'
     ],
     [
       'Groceries: 72 + 24 = NZ$96. Transport: NZ$16. Takeaways: NZ$28. Streaming: NZ$15. Total: NZ$155.',
       'The difference is NZ$16 per week. Across four weeks that is 16 × 4 = NZ$64 in this example.',
       'Desk A fits at 95 cm and NZ$120. Desk B is 5 cm too wide and NZ$20 over budget. Check chair clearance and delivery before choosing.',
-      'Option A puts the desk directly below the window. Option B puts it along the adjacent wall. In both layouts leave a clear door path, then check the actual desk and bed measurements.',
+      'Layout A puts the desk beneath the window and the bed along the opposite wall. Layout B puts the desk on the adjacent wall, with the chair facing sideways to the window. Both leave a path from the door. Check the desk depth and chair clearance against your own measurements.',
       'Sketch the lavender along the long edge at 50 cm spacing and the thyme at the front at 25 cm. Mark a setback from the edges before buying plants.',
-      'Choose a short walk, a seated reach, or a few comfortable shoulder rolls. Try a shorter version if five minutes is too much.',
-      'Put away one surface, pack tomorrow’s bag, then set out clothes. The two-minute version is just packing the essentials.',
+      'Small bag: NZ$4.50 ÷ 0.75 kg = NZ$6.00/kg. Large bag: NZ$6.60 ÷ 1.2 kg = NZ$5.50/kg. The large bag is NZ$0.50 cheaper per kilogram.',
+      '10,000 mAh describes the battery capacity. 20 W is the advertised maximum USB-C output. Check the charging standard and power your phone accepts and buy a compatible cable if you need one.',
       'Say “sit” once, reward the sit, then pause. If your dog gets distracted, move somewhere quieter and finish with one easy attempt.',
-      'Use the box for items that belong elsewhere. Clear one section of the hallway, put back what belongs there, and stop once the walking path is clear.',
-      'Use Saturday’s hour for the main hallway section. On Sunday morning, return items to their rooms for 30 minutes. Leave extra sorting for next weekend.'
+      'Warm white can make a cool room feel warmer and pick up tones in the timber. Pale sage adds colour and may look greyer in cool light. Try large swatches on two walls and look at them in daylight and under your lamps.',
+      'Hello, the lamp I bought last week arrived with a cracked shade. Could you send a replacement shade? I can provide the receipt and a photo of the damage. Thanks for your help.'
     ],
     [
       '¡Hola! Bienvenido al café. ¿Qué te gustaría tomar? I’ll wait for your reply.',
@@ -33,7 +33,7 @@
       'The library closes Thursday at 4 pm and returns to normal hours Saturday. Use the outside returns slot. The Wednesday reading group still meets at 6 pm.',
       'Sign up by Tuesday. Bring a pencil on Thursday. Still to confirm: the room.',
       'Sample Course A fits better because it’s online in the evening. Confirm enrolment dates, the full cost, and whether evening attendance is compulsory.',
-      'Tuesday: try five basic maths questions. Thursday: revisit one difficult question. Saturday: do a short mixed set. If you miss a day, do just the first question next time.',
+      'A quarter of NZ$48 is NZ$48 ÷ 4 = NZ$12. That’s the discount. The sale price is NZ$48 − NZ$12 = NZ$36. Try the same calculation for a NZ$60 jacket.',
       'Paste your notes and one tricky topic. Ask for a short recap and one question, with the answer held until you try.'
     ]
   ];
@@ -45,7 +45,7 @@
       ['A customer says their parcel arrived late. Your records confirm delivery yesterday, and you can offer to check the delay.', 'Draft a reply to the customer.', 'Thanks for getting in touch. I can see the parcel was delivered yesterday. I’m happy to look into what caused the delay.', 'confirmed delivery date', 'avoid promises'],
       ['You sent a NZ$260 quote on Monday and the customer hasn’t replied.', 'Ask for a polite follow-up.', 'Hi, just checking whether you had a chance to look at Monday’s quote. I’m happy to answer any questions.', 'quote date', 'friendly call to action'],
       ['A booking moved from 10 am to 11 am. You need to tell a customer and a teammate.', 'Ask for both versions of the message.', 'Customer: “Your booking is now at 11 am.” Teammate: “Please update the booking calendar to 11 am.”', 'two audiences', 'exact new time'],
-      ['In 15 minutes, your team needs to discuss stock, next week’s shifts, and one customer complaint.', 'Turn the topics into a meeting agenda.', 'Stock 4 min, shifts 6 min, customer complaint and next action 5 min.', 'timeboxes', 'decision or next action'],
+      ['Your team has rough notes about a stock shortage, a change to next week’s shifts, and an unresolved customer complaint.', 'Turn the notes into three questions for the team to discuss.', 'Which items should we reorder? Which shifts still need cover? What can we offer the customer?', 'one question per topic', 'decisions the team needs to make'],
       ['Notes: Mo checks the stock by Tuesday. Priya updates the price list by Friday. The delivery date is still unknown.', 'Get a practical follow-up list.', 'Mo — stock check, Tuesday. Priya — price list, Friday. Delivery date — owner and deadline to confirm.', 'owners and deadlines', 'unknown details'],
       ['A website task is half finished. The missing product photos are blocking it. Maya can share them tomorrow.', 'Write a short status update.', 'Progress: halfway done. Blocker: waiting for product photos. Next step: Maya shares them tomorrow, then the page can be completed.', 'progress and blocker', 'named next step'],
       ['You have five minutes to explain a small shop’s new pickup process.', 'Ask for a short presentation outline.', '1. Why pickup is changing. 2. Show how a customer places an order. 3. Explain handover and where staff can ask questions.', 'five-minute limit', 'clear next action'],
@@ -102,7 +102,7 @@
       ['You want a reusable prompt to make club event flyers.', 'Create a one-paragraph template with places to fill in.', 'Design a [format] flyer for [event] and [audience]. Show [subject] in [palette]. Leave room for [headline and details].', 'use placeholders', 'include output format']
     ],
     [
-      ['You have ten minutes and want to learn to explain the water cycle.', 'Ask for a focused mini practice session.', 'Review evaporation and condensation for two minutes, then explain the cycle out loud and try one recall question.', 'time limit', 'one clear skill'],
+      ['You want to explain the water cycle without looking at your notes.', 'Ask ChatGPT for a recall question to practise with.', 'What happens to water vapour when it cools? Try answering in your own words. I can give you a hint if you get stuck.', 'one clear concept', 'offer a hint before the answer'],
       ['You want to practise saying what you did yesterday. You can speak or type.', 'Set up a question you can answer in either mode.', 'What did you do yesterday afternoon? Give one sentence, then I’ll ask a follow-up.', 'give language level', 'offer text alternative'],
       ['You need to rehearse asking a receptionist to reschedule a booking.', 'Ask for a two-turn role-play.', '“Hi, how can I help?” After your reply, I’ll ask what day suits you better.', 'name the role', 'one question at a time'],
       ['You’re stuck on 3 × 12 and want a hint before the answer.', 'Ask for coaching that leaves the work to you.', 'Try splitting 12 into 10 and 2. What is 3 × 10? I’ll wait for your answer.', 'ask for a hint', 'hold back final answer'],
@@ -123,7 +123,7 @@
       ['A mock connection asks to “read events” and “edit events”. You only want a summary.', 'Identify what access is actually needed.', 'Reading events is relevant to a summary. Editing events is extra access. Look for a read-only option or paste sample events.', 'compare read and edit', 'least access needed'],
       ['A sample app proposes to move a meeting from Tuesday 2 pm to Thursday 4 pm.', 'Ask to review the proposed change before approval.', 'Review the meeting title, attendees, both dates and times, and whether notifications will go out before approving.', 'confirm old and new time', 'require review before approval'],
       ['You’re done testing a mock connected app and want to remove it.', 'Ask how to confirm it is disconnected.', 'Check your connected apps in settings, disconnect the specific app, then verify it is gone from the list.', 'identify exact app', 'verify it is removed'],
-      ['No account is connected. Sample appointments are Monday 9 and Wednesday 2.', 'Recreate the calendar workflow with those two rows.', 'Monday 9 and Wednesday 2 are your fixed slots. Add travel buffers and flag the time zone or duration if it wasn’t supplied.', 'use supplied sample rows', 'mark missing details']
+      ['No account is connected. Sample appointments are Monday 9 and Wednesday 2.', 'Recreate the calendar workflow with those two rows.', 'Monday 9 and Wednesday 2 are your fixed slots. Summarise the entries and flag the time zone or duration if it wasn’t supplied.', 'use supplied sample rows', 'mark missing details']
     ]
   ];
   window.kiwiDiscoveryData = {everyday, other};

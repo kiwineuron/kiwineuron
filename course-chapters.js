@@ -2,7 +2,7 @@
   const tracks = [
     {
       title: 'Everyday life',
-      description: 'Make meals from what you have, sort everyday spending, and practise language and study skills with ChatGPT.',
+      description: 'Make meals from what you have, compare everyday purchases, tackle home projects, and practise a language with ChatGPT.',
       theme: 'everyday',
       chapters: window.kiwiEveryday?.chapters || []
     },
@@ -19,7 +19,7 @@
             'Draft a customer reply from the facts you can confirm',
             'Follow up on a quote politely and clearly',
             'Rewrite a message for a customer and for a coworker',
-            'Turn three discussion points into a short meeting agenda',
+            'Turn rough meeting notes into discussion questions',
             'Extract actions, owners, and due dates from meeting notes',
             'Write a status update with progress, blockers, and next steps',
             'Turn a brief into a first-pass presentation outline',
@@ -111,7 +111,7 @@
           description: 'Use text or Voice to rehearse, ask for hints, and find out what you understand.',
           outcome: 'Set up a short session where ChatGPT gives a hint, checks your explanation, and suggests what to practise next.',
           lessons: [
-            'Choose one thing you can practise in ten minutes',
+            'Get a recall question about something you’re learning',
             'Find the browser Voice control and try its text alternative',
             'Rehearse a conversation in text or audio',
             'Find Study mode and ask for a hint before the answer',

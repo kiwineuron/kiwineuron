@@ -2,25 +2,26 @@
   // Each row describes a practical situation, a worked prompt, and the details the coach checks.
   const content = [
     {
-      title: 'Food, chores, and a calmer week',
-      description: 'Decide what to do first, cook with what’s already in the kitchen, and make plans that leave breathing room.',
-      outcome: 'Get a short action list, a meal idea you can make tonight, and a plan you can revise when your day changes.',
+      title: 'Food, hobbies, and everyday problem-solving',
+      demo: 2,
+      description: 'Make dinner from whatever you have, troubleshoot everyday problems, and get useful ideas for hobbies and gifts.',
+      outcome: 'Turn a few ingredients, a manual excerpt, or a half-remembered clue into a useful answer.',
       lessons: [
-        ['Pick the first three chores',
-          'It’s 5 pm. You have 25 minutes. Dishes are blocking the bench, the laundry is still wet, and you also need to shop and vacuum.',
-          'Ask for what to do first, in a short order that fits your time. Say what can wait.',
-          'I have 25 minutes. Dishes are blocking the bench, laundry is wet, and I need to shop and vacuum. Give me the first three steps in order, with a time estimate for each. Put anything that can wait under “Later”.',
-          [[/25\s*(?:min|m\b)/i,'Include the 25-minute limit.'],[/dishes.*laundry|laundry.*dishes/is,'Give it the actual chores, including dishes and laundry.'],[/first|priorit|order|three steps/i,'Ask for a short order of tasks or what to do first.']]],
-        ['Find what’s blocking a task',
-          'You want to cook at 6 pm. The bench needs clearing, rice takes 20 minutes, and the bins can go out any time.',
-          'Give it the steps and ask what can happen at the same time.',
-          'I want to cook at 6 pm. Clear the bench, start the 20-minute rice, and take the bins out. Which things depend on another step, and what can I do while the rice cooks?',
-          [[/rice/i,'Include the rice.'],[/bench/i,'Include the bench that needs clearing.'],[/while|parallel|overlap|same time/i,'Ask which jobs can overlap.']]],
-        ['Make a ten-minute version',
-          'You meant to clean the kitchen for half an hour. You only have ten minutes now.',
-          'Write a follow-up asking for a smaller plan and a clear stopping point.',
-          'Make that kitchen plan fit in 10 minutes. Give me two jobs, with the most useful one first, and tell me where to stop.',
-          [[/10[\s-]*(?:min|m\b)|ten[\s-]*min/i,'Tell it you only have ten minutes.'],[/stop|finish|done|enough/i,'Ask for a clear place to stop.'],[/two|2\b|one|1\b|short/i,'Limit how much you’ll tackle.']]],
+        ['Make dinner from random ingredients',
+          'You have eggs, frozen peas, leftover cooked rice, and a carrot. You want a dinner you can make without shopping.',
+          'List the ingredients, say they’re all you have, and ask for a recipe you can follow.',
+          'I have eggs, frozen peas, leftover cooked rice, and a carrot. Suggest one dinner using those ingredients. Give me simple steps and mark any optional pantry extras.',
+          [[/eggs?/i,'Include the eggs.'],[/rice/i,'Tell it you already have cooked rice.'],[/optional|without shop|only|no shop|on hand/i,'Say whether adding anything is optional.']]],
+        ['Decode a blinking light',
+          'Your headphones won’t connect. The quick-start guide says “flashing blue = pairing; solid blue = connected.” Yours are flashing blue.',
+          'Give ChatGPT the clue and the guide excerpt, then ask what to try.',
+          'My headphones are flashing blue and won’t connect. The guide says “flashing blue = pairing; solid blue = connected.” Explain what the light means and give one thing to try on my phone.',
+          [[/flash/i,'Describe what the light is doing.'],[/pairing/i,'Give the relevant line from the guide.'],[/phone|bluetooth|try/i,'Ask for a next step you can try.']]],
+        ['Watch ChatGPT work with half-remembered clues',
+          'You remember a children’s book about a girl who falls down a rabbit hole and attends an unusual tea party. See how ChatGPT can suggest a likely title and explain which clues match.',
+          'Try swapping in your own clues and asking ChatGPT to explain why each suggestion fits.',
+          'What’s the children’s book where a girl falls down a rabbit hole and attends an unusual tea party? Give me the most likely title and explain which clues match.',
+          [[/book|title/i,'Name the kind of thing you’re trying to identify.'],[/clue|remember/i,'Include the details you remember.'],[/explain|fit|uncertain|unsure/i,'Ask what fits and where the answer is uncertain.']]],
         ['Turn a spoken grocery list into a prompt',
           'A voice draft came out as “spin it” instead of “spinach”. You have spinach, eggs, and cooked potatoes. The spinach needs using first.',
           'Correct the transcript and ask for one dinner from that list. Try your device’s dictation in the box if you like, or type it.',
@@ -29,41 +30,42 @@
           'I have spin it, eggs, and cooked potatoes. Use the spin it first. Suggest one dinner and list any pantry extras.',
           'ChatGPT’s Dictate microphone creates an editable transcript. Review ingredient names and quantities before you send it. This practice uses a sample transcript and works with typing.'],
         ['Cook what you already have',
-          'You have chickpeas, half a capsicum, tomatoes, and rice. You have 20 minutes and want to skip the supermarket.',
+          'You have chickpeas, half a capsicum, tomatoes, and rice. The capsicum needs using soon. You want two distinct ways to use it up.',
           'Ask for two simple meals with a use-soon ingredient.',
-          'I have chickpeas, half a capsicum, tomatoes, and rice. Use the capsicum first. Give me two dinners under 20 minutes using these ingredients. Mark salt, oil, and other pantry additions as optional.',
-          [[/chickpea.*capsicum|capsicum.*chickpea/is,'Supply what you have, including chickpeas and capsicum.'],[/20\s*min|twenty minutes/i,'Include your 20-minute limit.'],[/optional|on hand|no shop|without shop|only (?:these|what)/i,'Make clear whether you can use pantry extras or go shopping.']]],
+          'I have chickpeas, half a capsicum, tomatoes, and rice. Use the capsicum first. Give me two different dinners using these ingredients. Mark salt, oil, and other pantry additions as optional.',
+          [[/chickpea.*capsicum|capsicum.*chickpea/is,'Supply what you have, including chickpeas and capsicum.'],[/two|2\b/i,'Ask for two options so you can choose.'],[/optional|on hand|no shop|without shop|only (?:these|what)/i,'Make clear whether you can use pantry extras or go shopping.']]],
         ['Make a pantry swap',
           'A recipe asks for milk, but you have oat milk. It also asks for fresh herbs, but yours are dried.',
           'Ask for quantities and what might change in the recipe.',
           'This waffle recipe uses 1 cup of milk and fresh herbs in the topping. I have unsweetened oat milk and dried herbs. Suggest amounts for the swaps and explain what might change in taste or texture.',
           [[/oat milk/i,'Name the substitute you actually have.'],[/amount|quantit|ratio|cup|spoon/i,'Ask how much to use or give the original amount.'],[/texture|taste|change|result|difference/i,'Ask what the swap might change.']]],
-        ['Give a recipe a clear preference',
-          'You’re making weekend brunch for two. You want gluten-free waffles, have rice flour, and prefer to keep the recipe simple.',
-          'Tell ChatGPT the preference, serving size, and what you already have. Ask it to flag packaged ingredients to check if needed.',
-          'Suggest a simple gluten-free waffle recipe for two using rice flour. Give measured ingredients and an easy sequence. Flag any packaged ingredients I should check.',
-          [[/gluten[ -]*free/i,'Name the gluten-free preference.'],[/rice flour/i,'Say which flour you already have.'],[/two|2\b/i,'Include the number of people.']]],
+        ['Brainstorm a gift using what you have',
+          'A friend likes birdwatching. You have spare card, coloured pencils, and a photo you took of a tūī. You want to make them a small gift.',
+          'Tell ChatGPT about the person and the materials so the ideas feel personal.',
+          'Suggest three small handmade gifts for a birdwatching friend. All I have is card, coloured pencils, and a photo of a tūī. Say how I could use the photo in each idea.',
+          [[/bird/i,'Include your friend’s interest.'],[/card|pencil|photo/i,'Say which materials you have.'],[/three|3\b/i,'Ask for a few ideas you can choose between.']]],
         ['Plan dinners and one shopping list',
           'You want three dinners. You have eggs and rice, and want one meal to use leftovers from another.',
           'Ask for the meals plus one shopping list that excludes what is already on hand.',
           'Plan three dinners using the eggs and rice I already have. Make one dinner use leftovers from another. Give me one grouped shopping list and leave out the eggs and rice.',
           [[/three|3\b/i,'State the number of dinners.'],[/leftover/i,'Ask for one dinner to reuse leftovers.'],[/shopping list.*(?:leave out|exclude|already|only)|(?:leave out|exclude|already).*shopping list/is,'Ask for one shopping list and say what to leave out.']]],
-        ['Replan when an errand moves',
-          'You planned groceries at 4 pm and dinner at 6 pm. Now you have a pickup at 4 pm that can’t move.',
-          'Ask which part of the plan to change and include a buffer.',
-          'I now have a fixed pickup at 4 pm. Groceries were at 4 pm and dinner is at 6 pm. Rework the errands around the pickup, add a travel buffer, and say what to move to tomorrow if it gets tight.',
-          [[/pickup|pick.up/i,'Name the fixed pickup.'],[/4\s*p\.?m\.?|16:00/i,'Give the time of the conflict.'],[/buffer|extra time|tomorrow|can wait/i,'Ask for a buffer or a fallback.']]],
-        ['Save a prompt you can reuse',
-          'Every Sunday you want one quick plan for dinners and essential chores. Each week the details change.',
-          'Write a template with places for ingredients, time, and priorities.',
-          'Plan my week using these ingredients [ingredients], this time budget [time], and these must-do tasks [priorities]. Give three easy dinners, one shopping list, and two chores to do first. Ask a question if a key detail is missing.',
-          [[/\[.+?\]|insert|fill in|placeholder/i,'Put in placeholders you can fill in next week.'],[/ingredient|meal|dinner/i,'Include a food input or result.'],[/time|priorit|must.do|chore/i,'Include a time or priority input.']]]
+        ['Adapt a party game for two',
+          'Your favourite drawing game needs teams. Tonight there are two of you, and you have paper and pencils.',
+          'Ask for two-player rules that preserve the drawing and guessing.',
+          'Adapt a team drawing-and-guessing game for two people using paper and pencils. Give us a way to take turns and a cooperative version where we can play without points.',
+          [[/two|2\b/i,'Give the number of players.'],[/draw|guess/i,'Name what to keep about the game.'],[/cooperat|take turns|points|rule/i,'Ask for rules you can try.']]],
+        ['Get more out of a phone camera',
+          'Your evening photos of a stationary pet keep coming out blurry. You want to get a better photo with the phone you have.',
+          'Give ChatGPT the conditions and ask for simple changes you can test.',
+          'My phone photos of my pet indoors in the evening are blurry, even when the pet is still. Give me three free, model-independent things I can try and tell me how to tell which helped.',
+          [[/evening|indoors|low light/i,'Describe the lighting.'],[/blurr/i,'Describe the problem you can see.'],[/test|try|one.*time|compar/i,'Ask for something you can test or compare.']]]
       ]
     },
     {
-      title: 'Spending, routines, and home projects',
-      description: 'Make sense of everyday spending, design routines you can keep, and take the first step on a home project.',
-      outcome: 'Use sample numbers and measurements to get a clear comparison, a realistic routine, or a plan you can actually follow.',
+      title: 'Spending, shopping, and home projects',
+      demo: 3,
+      description: 'Compare prices, make sense of product choices, and try ideas for your space, garden, or pet.',
+      outcome: 'Use sample prices and measurements to compare options, picture a room layout, and get advice you can test.',
       lessons: [
         ['Sort a sample week of spending',
           'Sample spending in NZD: groceries 72, bus 16, takeaways 28, streaming 15, and a second grocery trip 24.',
@@ -80,8 +82,8 @@
           'Ask for a side-by-side comparison and a fit decision based on your limits.',
           'Compare desk A (95 cm, NZ$120) and desk B (110 cm, NZ$170) in a table. My space is 105 cm and my budget is NZ$150. Rule out anything over either limit and flag any missing details to check.',
           [[/105\s*cm/i,'Give the maximum available width.'],[/150/i,'Give the NZ$150 budget.'],[/compar|table|side.by.side|rule out/i,'Ask for a comparison or a rule-out decision.']]],
-        ['Describe a better bedroom layout',
-          'A 3 m by 3.5 m room needs a desk near the window and a clear path to the door. You want two possible layouts.',
+        ['Watch ChatGPT suggest two room layouts',
+          'A 3 m by 3.5 m bedroom needs a desk near the window and a clear route to the door. See how ChatGPT can turn those constraints into two rough layouts.',
           'Write a brief for a simple floor-plan sketch or a text layout. Give dimensions and the hard constraints.',
           'Suggest two simple floor-plan layouts for a 3 m by 3.5 m bedroom. Put the desk near the window, keep the door path clear, and label any furniture dimensions you had to assume.',
           [[/3\.5/i,'Use both room dimensions.'],[/window/i,'Say where the desk needs to go.'],[/door/i,'Ask it to keep the door path clear.']]],
@@ -90,37 +92,38 @@
           'Ask for a rough layout using the supplied spacing rather than guessing new spacing.',
           'Lay out lavender and thyme in a sunny 2 m by 1 m bed. Use 50 cm spacing for lavender and 25 cm for thyme from my plant tags. Show a top-down sketch and tell me what you assumed about the edges.',
           [[/50\s*cm.*25\s*cm|25\s*cm.*50\s*cm/is,'Include both spacing measurements.'],[/bed|2\s*m/i,'Give the bed size or layout context.'],[/layout|sketch|arrang|place/i,'Ask how to arrange the plants.']]],
-        ['Plan a low-pressure movement break',
-          'You want to spend five minutes moving during a study break. You have a chair, a little floor space, and no equipment.',
-          'Ask for a few easy choices and ways to scale down or stop.',
-          'Give me three gentle movement options for a five-minute study break: I have a chair, a little space, and no equipment. Include an easier variation for each so I can choose one that feels comfortable.',
-          [[/five.min|5\s*min/i,'Give the five-minute limit.'],[/chair|no equipment|space/i,'Tell it what space or equipment you have.'],[/gentle|easy|easier|comfortable/i,'Ask for a gentle or easier version.']]],
-        ['Build a short evening routine',
-          'You want ten minutes to put things away and get ready for tomorrow before you wind down.',
-          'Ask for a small checklist with an even shorter option for busy nights.',
-          'Make a 10-minute evening checklist to tidy one surface, pack my bag, and lay out tomorrow’s clothes. Give me a two-minute version for busy nights.',
-          [[/10[\s-]*min|ten[\s-]*min/i,'Give the normal time limit.'],[/checklist|sequence|steps/i,'Ask for a compact checklist or sequence.'],[/two.min|2\s*min|fallback|shorter/i,'Ask for a shorter option.']]],
+        ['Compare different pack sizes',
+          'At the supermarket, 750 g of oats costs NZ$4.50 and a 1.2 kg bag costs NZ$6.60. The different sizes make the prices hard to compare.',
+          'Ask for the same unit on both prices and have ChatGPT show the calculation.',
+          'Compare 750 g of oats at NZ$4.50 with 1.2 kg at NZ$6.60. Show the price per kilogram and the calculation for each. Which bag has the lower price per kilogram?',
+          [[/750/i,'Include the smaller pack size.'],[/1\.2|1200/i,'Include the larger pack size.'],[/per.*kilo|per.*kg|unit price/i,'Ask for the same unit price for both.']]],
+        ['Turn product specs into plain English',
+          'A power-bank listing says “10,000 mAh; 20 W USB-C output; cable sold separately”. You want something to carry around with your phone.',
+          'Ask what each detail means and what you need to check about your phone and cable.',
+          'Explain these power-bank specs for a first-time buyer: 10,000 mAh, 20 W USB-C output, cable sold separately. What do they mean in practice, and what should I check on my phone and cable before I buy?',
+          [[/10[,]?000|capacity/i,'Include the advertised capacity.'],[/usb.c|20\s*w/i,'Give the output spec.'],[/check|compatib|phone/i,'Ask what you need to confirm for your phone.']]],
         ['Practise a cue with your dog',
-          'You want a short practice session for “sit” at home using rewards.',
+          'You want to practise “sit” at home using rewards.',
           'Ask for small steps and one way to make it easier if your dog gets distracted.',
-          'Plan a three-minute at-home “sit” practice for my dog using small rewards. Give three steps and a simpler version if my dog gets distracted.',
+          'Suggest an at-home “sit” exercise for my dog using small rewards. Give three steps and a simpler version if my dog gets distracted.',
           [[/sit/i,'State the cue you want to practise.'],[/reward|treat|positive/i,'Ask for a reward-based session.'],[/distract|simpler|easier|short/i,'Say how you want to handle distractions.']]],
-        ['Shrink a home project',
-          'Your goal is to reorganise a cluttered hallway. You have 20 minutes today and one empty box.',
-          'Ask for a first session with no purchases and a clear finish line.',
-          'Plan my first 20 minutes of tidying a cluttered hallway. I have one empty box and don’t want to buy anything. Give me three steps and describe what “done for today” looks like.',
-          [[/20\s*min|twenty minutes/i,'Set the first session’s time limit.'],[/hallway|empty box/i,'Give the real area or supplies.'],[/done|stop|finish|first session/i,'Ask for a concrete finish line.']]],
-        ['Make a flexible weekend plan',
-          'You want to finish one project and keep Sunday afternoon free. You have one hour on Saturday and 30 minutes on Sunday morning.',
-          'Ask for one priority, two time blocks, and permission to defer the rest.',
-          'Help me make one hour on Saturday and 30 minutes on Sunday morning count on my hallway project. Keep Sunday afternoon free. Pick one priority and say what to defer if I run out of time.',
-          [[/saturday/i,'Include the Saturday window.'],[/sunday/i,'Include the Sunday window or constraint.'],[/defer|wait|move|skip|later/i,'Ask what can be postponed.']]]
+        ['Compare colours before you buy paint',
+          'Your small room gets cool morning light and has a warm timber floor. You’re choosing between warm white and pale sage.',
+          'Ask how both colours might look in that room and suggest a way to check before buying.',
+          'Compare warm white and pale sage for a small room with cool morning light and a warm timber floor. Describe how each might feel and suggest how to test samples in the room.',
+          [[/white.*sage|sage.*white/is,'Name both colours.'],[/light|timber/i,'Describe the light or the floor.'],[/test|swatch|sample/i,'Ask how to check the colours in your room.']]],
+        ['Draft a message about a faulty purchase',
+          'A lamp you bought last week arrived with a cracked shade. You have the receipt and a photo, and you’d like a replacement shade.',
+          'Ask ChatGPT to draft a clear message with the facts and the resolution you want.',
+          'Write a polite message to the shop. The lamp I bought last week arrived with a cracked shade. I can send the receipt and a photo. Ask if they can send a replacement shade.',
+          [[/crack|damage/i,'Describe what arrived damaged.'],[/receipt|photo/i,'Mention the receipt or the photo.'],[/replac/i,'Say what you’d like the shop to do.']]]
       ]
     },
     {
       title: 'Languages, messages, and getting back to study',
-      description: 'Practise a language, clean up messages and long documents, and break a return to school into manageable steps.',
-      outcome: 'Run a short conversation practice, extract what matters from a notice, and make a study plan around your real week.',
+      demo: 5,
+      description: 'Practise a language, clean up messages and long documents, and use ChatGPT to explain things you’re learning.',
+      outcome: 'Run a short conversation practice, extract what matters from a notice, and get an explanation at a level that suits you.',
       lessons: [
         ['Start a language role-play',
           'You’re learning beginner Spanish and want to practise ordering a coffee. You can change the language if you like.',
@@ -148,11 +151,11 @@
           'Ask for corrections while keeping it casual and preserving the time.',
           'Proofread: “Hey just checking if were still on for Satday at 3, no worries if not”. Fix spelling and punctuation, keep my casual voice, and keep Saturday at 3.',
           [[/proofread|spelling|grammar|punctuation/i,'Say what kind of edit you want.'],[/casual|voice|tone|friendly/i,'Tell it to keep your everyday tone.'],[/sat(?:urday|day)?\b.*\b3|\b3.*sat/is,'Include or preserve Saturday at 3.']]],
-        ['Summarise a busy notice',
+        ['Watch ChatGPT untangle a busy notice',
           'Sample notice: The library closes Thursday at 4 pm. Normal hours resume Saturday. Returns go in the outside slot. The Wednesday reading group still meets at 6 pm.',
-          'Ask for three bullets with dates and actions preserved.',
-          'Summarise this notice in three bullets. Preserve the days and times, and tell me what to do with returns: The library closes Thursday at 4 pm. Normal hours resume Saturday. Returns go in the outside slot. The Wednesday reading group still meets at 6 pm.',
-          [[/summari|synopsis|key point/i,'Ask for the main points.'],[/three|3\b|bullet/i,'Specify a short bullet format.'],[/dates|days|time|return/i,'Tell it which details or actions to preserve.']]],
+          'Ask for a short summary with dates and actions preserved.',
+          'Summarise this notice briefly. Preserve the days and times, and tell me what to do with returns. The library closes Thursday at 4 pm. Normal hours resume Saturday. Returns go in the outside slot. The Wednesday reading group still meets at 6 pm.',
+          [[/summari|synopsis|key point/i,'Ask for the main points.'],[/brief|short|bullet/i,'Say how short you want the summary to be.'],[/dates|days|time|return/i,'Tell it which details or actions to preserve.']]],
         ['Turn a notice into an action list',
           'Sample club notice: Sign up by Tuesday. Bring a pencil on Thursday. The room will be announced later.',
           'Ask for a checklist that separates confirmed details from unknowns.',
@@ -163,13 +166,13 @@
           'Ask it to compare what’s supplied and list questions to check with the schools.',
           'Compare sample course A (online, evenings, NZ$450) and course B (on campus, daytime, NZ$300). I can only study after work. List the better fit and questions I should confirm about enrolment, fees, and dates.',
           [[/evening|after work/i,'Explain when you can study.'],[/450.*300|300.*450/is,'Include both example fees.'],[/question|check|confirm|verify/i,'Ask what to confirm with the provider.']]],
-        ['Make a back-to-school first week',
-          'You’re returning to study as an adult. You can do 20 minutes on Tuesday, Thursday, and Saturday, and want to start with basic maths.',
-          'Ask for a manageable first week and a backup if you miss a day.',
-          'Plan a first week back at study. I can do basic maths for 20 minutes on Tuesday, Thursday, and Saturday. Give one small task per session and a fallback if I miss one.',
-          [[/20\s*min|twenty minutes/i,'Give the study time per session.'],[/maths?|subject|topic/i,'Name the skill or subject.'],[/fallback|miss|backup/i,'Ask for a backup if a session doesn’t happen.']]],
+        ['Get an explanation using something familiar',
+          'You know that 25% means a quarter. You want to understand what a 25% discount means on a NZ$48 jacket.',
+          'Give ChatGPT something you already know and ask it to connect that to the new idea.',
+          'Explain a 25% discount on a NZ$48 jacket using what I know about quarters. Show the amount off and the new price, then give me one similar example to try.',
+          [[/25|quarter/i,'Include the percentage or the idea of a quarter.'],[/48/i,'Give the jacket price.'],[/explain|show|example/i,'Ask for an explanation or a worked example.']]],
         ['Ask for a study check-in you can reuse',
-          'You want a short Friday check-in that helps you review what you learned and choose what to practise next.',
+          'You have notes from something you learned and want to see what you remember before rereading them.',
           'Write a template that asks for one practice question and makes room to try it before seeing the answer.',
           'Use these notes [paste what I learned]. Give a two-line recap and one practice question about what I found hard [topic]. Wait for my answer, then explain one thing I got right and one thing to try next.',
           [[/notes|\[.+?\]|what i learned/i,'Make room for your own notes or topic.'],[/practice.*question|question|quiz/i,'Ask for an active recall question.'],[/wait|before.*answer|let me try|don.t reveal/i,'Tell it to wait for your answer before giving feedback.']]]
@@ -261,13 +264,15 @@
     const progress = readProgress();
     const completed = completedCount(index,progress);
     const total = numberOfLessons(index);
+    const demo = content[index]?.demo;
     return `<div class="course-practice">
-      <div><strong>${completed} of ${total} lessons tried</strong><p>Try each task here. Your first attempt earns ${attemptXP} XP. An optional second attempt earns ${bonusXP} more.</p></div>
+      <div><strong>${completed} of ${total} lessons completed</strong><p>${demo === undefined ? 'Try each task here.' : 'Try the tasks here and explore one worked example.'} Each first attempt${demo === undefined ? '' : ' or completed demo'} earns ${attemptXP} XP. An optional practice round earns ${bonusXP} more.</p></div>
       <a class="course-button" href="${resume(index)}">${completed === total ? 'Review lessons' : started(index) ? 'Resume practice' : 'Start lesson 1'} →</a>
     </div>
-    <div class="course-outline"><h2>Practice lessons</h2><ol class="everyday-lesson-list">${titles.map((title,lesson) => {
+    <div class="course-outline"><h2>Lessons</h2><ol class="everyday-lesson-list">${titles.map((title,lesson) => {
       const status = progress[route(index,lesson)];
-      return `<li><a href="${route(index,lesson)}">${title}<span>${status?.refined ? 'Bonus earned' : tried(status) ? 'Tried' : 'Start'} <span aria-hidden="true">→</span></span></a></li>`;
+      const label = status?.refined ? 'Bonus earned' : tried(status) ? 'Completed' : lesson === demo ? 'Demo' : 'Start';
+      return `<li><a href="${route(index,lesson)}">${title}<span>${label} <span aria-hidden="true">→</span></span></a></li>`;
     }).join('')}</ol></div>`;
   }
 
@@ -282,6 +287,7 @@
 
   function mount(app, chapter, index, title, trackName, onXP) {
     const {scenario,goal,result,example,criteria,tips,transcript,note,tip} = task(chapter,index,title);
+    const demo = content[chapter]?.demo === index;
     const id = route(chapter,index);
     const total = numberOfLessons(chapter);
     let saved = readProgress()[id] || {};
@@ -294,36 +300,39 @@
       <p class="course-order">${trackName} · Chapter ${chapter+1} · Lesson ${index+1} of ${total}</p>
       <h1 id="everyday-title" tabindex="-1">${title}</h1>
       <p class="course-time" id="everyday-count"></p>
-      <div class="card everyday-scenario"><h2>Your task</h2><p>${scenario}</p>${goal ? `<p>${goal}</p>` : ''}
+      <div class="card everyday-scenario"><h2>${demo ? 'See how it works' : 'Your task'}</h2><p>${scenario}</p>${goal ? `<p>${goal}</p>` : ''}
       ${note ? `<p class="muted">${note}</p>` : ''}
       </div>
-      <form class="card everyday-prompt">
+      ${demo ? `<section class="card">
+        <h2>Example prompt</h2><p id="discovery-example-prompt">${example}</p>
+        <button type="button" id="discovery-show">See the reply · +${attemptXP} XP</button>
+      </section>` : `<form class="card everyday-prompt">
         <label for="everyday-draft">What would you ask ChatGPT?</label>
         <p>Try it in your own words. Your first attempt earns ${attemptXP} XP.</p>
         <textarea id="everyday-draft" required rows="4" maxlength="3000" placeholder="Write your first attempt."></textarea>
         <div class="everyday-actions"><button type="submit">Try it</button>
           ${transcript ? '<button type="button" data-example-transcript>Load sample transcript</button>' : ''}
         </div>
-      </form>
+      </form>`}
       <div class="everyday-feedback" id="everyday-feedback" role="status"></div>
       <section class="card discovery-reply" id="discovery-reply" hidden>
-        <h2>What this can do</h2>
+        <h2 id="discovery-reply-title" tabindex="-1">What this can do</h2>
         <p class="muted">Sample ChatGPT reply for this situation</p>
         <p>${result}</p>
         <div class="everyday-actions">
           <a id="everyday-next" class="course-button" href="${after.href}">${after.label}</a>
-          <button type="button" id="discovery-expand" aria-expanded="false" aria-controls="discovery-refine">Refine your prompt · +${bonusXP} XP</button>
+          <button type="button" id="discovery-expand" aria-expanded="false" aria-controls="discovery-refine">${demo ? 'Try your own prompt' : 'Refine your prompt'} · +${bonusXP} XP</button>
         </div>
       </section>
       <section class="card discovery-refine" id="discovery-refine" hidden>
         <h2>Go a little further</h2>
         ${tip ? `<p>${tip}</p>` : ''}
         <p id="discovery-coach"></p>
-        ${example ? `<details class="everyday-example"><summary>See a possible rewrite</summary><p>${example}</p></details>` : ''}
+        ${example && !demo ? `<details class="everyday-example"><summary>See a possible rewrite</summary><p>${example}</p></details>` : ''}
         <form id="discovery-revision">
-          <label for="discovery-second">Revise your prompt</label>
+          <label for="discovery-second">${demo ? 'Write your own prompt' : 'Revise your prompt'}</label>
           <textarea id="discovery-second" rows="4" maxlength="3000" required></textarea>
-          <div class="everyday-actions"><button type="submit">Save revision</button></div>
+          <div class="everyday-actions"><button type="submit">${demo ? 'Save your prompt' : 'Save revision'}</button></div>
         </form>
         <p id="discovery-bonus" role="status"></p>
       </section>
@@ -331,6 +340,7 @@
     </section>`;
     const find = selector => app.querySelector(selector);
     const field = find('#everyday-draft');
+    const show = find('#discovery-show');
     const feedback = find('#everyday-feedback');
     const reply = find('#discovery-reply');
     const coach = find('#discovery-coach');
@@ -344,10 +354,12 @@
       saved = readProgress()[id];
     };
     const normalise = text => text.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-    const setCount = () => { count.textContent = completedCount(chapter) + ' of ' + total + ' lessons tried'; };
+    const firstPrompt = () => demo ? example : saved.first || field.value;
+    const setCount = () => { count.textContent = completedCount(chapter) + ' of ' + total + ' lessons completed'; };
     const showReward = () => {
       reply.hidden = !tried(saved);
-      if (saved.refined) expand.textContent = 'Review your revision · bonus earned';
+      if (show) show.hidden = tried(saved);
+      if (saved.refined) expand.textContent = demo ? 'Review your prompt · bonus earned' : 'Review your revision · bonus earned';
       setCount();
     };
     const getAdvice = draft => {
@@ -357,10 +369,10 @@
       return 'Try one change that would make the reply easier to use. Give it one more detail or ask for a more practical format.';
     };
 
-    field.value = typeof saved.draft === 'string' ? saved.draft : '';
+    if (field) field.value = typeof saved.draft === 'string' ? saved.draft : '';
     showReward();
     find('#everyday-title').focus({preventScroll:true});
-    field.addEventListener('input',()=>update({draft:field.value}));
+    field?.addEventListener('input',()=>update({draft:field.value}));
     second.addEventListener('input',()=>update({revisionDraft:second.value}));
     find('[data-example-transcript]')?.addEventListener('click',()=>{
       if (field.value.trim()) {
@@ -371,7 +383,15 @@
       }
       field.focus();
     });
-    find('.everyday-prompt').addEventListener('submit',event=>{
+    show?.addEventListener('click',()=>{
+      if (tried(saved)) return;
+      update({attempted:true});
+      feedback.textContent = 'Demo complete. +' + attemptXP + ' XP. You can move on now or try your own prompt.';
+      onXP();
+      showReward();
+      find('#discovery-reply-title').focus();
+    });
+    find('.everyday-prompt')?.addEventListener('submit',event=>{
       event.preventDefault();
       if (!field.value.trim()) {
         feedback.textContent = 'Try asking something about the task first.';
@@ -390,8 +410,8 @@
       refine.hidden = !refine.hidden;
       expand.setAttribute('aria-expanded',String(!refine.hidden));
       if (!refine.hidden) {
-        coach.textContent = getAdvice(saved.first || field.value);
-        second.value = saved.revisionDraft || saved.revision || saved.first || field.value;
+        coach.textContent = demo ? 'Use a different example or add a detail you’d want ChatGPT to consider.' : getAdvice(firstPrompt());
+        second.value = saved.revisionDraft || saved.revision || (demo ? '' : firstPrompt());
         bonus.textContent = saved.refined ? 'You’ve already earned this lesson’s bonus XP.' : '';
         second.focus();
       }
@@ -399,14 +419,15 @@
     find('#discovery-revision').addEventListener('submit',event=>{
       event.preventDefault();
       const draft = second.value.trim();
-      if (!tried(saved) || !normalise(draft) || normalise(draft) === normalise(saved.first || field.value)) {
-        bonus.textContent = 'Change the wording or add a detail before saving your second attempt.';
+      if (!tried(saved) || !normalise(draft) || normalise(draft) === normalise(firstPrompt())) {
+        bonus.textContent = demo ? 'Try a prompt of your own before saving.' : 'Change the wording or add a detail before saving your second attempt.';
         return;
       }
       const newBonus = !saved.refined;
       update({refined:true, revision:draft, revisionDraft:second.value});
       coach.textContent = getAdvice(draft);
-      bonus.textContent = newBonus ? 'Revision saved. +' + bonusXP + ' XP. You can move on when you’re ready.' : 'Revision saved.';
+      const savedMessage = demo ? 'Prompt saved.' : 'Revision saved.';
+      bonus.textContent = newBonus ? savedMessage + ' +' + bonusXP + ' XP. You can move on when you’re ready.' : savedMessage;
       if (newBonus) onXP();
       showReward();
     });
