@@ -68,9 +68,9 @@
       outcome: 'Use sample prices and measurements to compare options, picture a room layout, and get advice you can test.',
       lessons: [
         ['Sort a sample week of spending',
-          'Sample spending in NZD: groceries 72, bus 16, takeaways 28, streaming 15, and a second grocery trip 24.',
+          'Here are some sample expenses from one week, all in New Zealand dollars: groceries cost NZ$72 on one trip and NZ$24 on another, bus fares cost NZ$16, takeaways cost NZ$28, and streaming costs NZ$15.',
           'Ask for categories, subtotals, and one total. Use these made-up numbers.',
-          'Group these NZD expenses by category: groceries 72 and 24, bus 16, takeaways 28, streaming 15. Show the items, each subtotal, and the grand total. Mark anything you’re unsure how to group.',
+          'These are my sample expenses for one week, in NZ dollars: I spent NZ$72 on groceries on one trip and NZ$24 on another, NZ$16 on bus fares, NZ$28 on takeaways, and NZ$15 on streaming. Group them by category, show each subtotal and the overall total, and flag anything that is unclear.',
           [[/72.*24|24.*72/is,'Use both grocery amounts from the sample.'],[/categor|group/i,'Ask it to group the spending.'],[/subtotal|grand total|overall total/i,'Ask for totals you can verify.']]],
         ['Test a small savings change',
           'In a four-week example you spend NZ$28 a week on takeaways. You’re considering a NZ$12 weekly limit.',
