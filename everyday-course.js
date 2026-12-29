@@ -8,7 +8,7 @@
       outcome: 'Turn a few ingredients, a manual excerpt, or a half-remembered clue into a useful answer.',
       lessons: [
         ['Make dinner from random ingredients',
-          'You have eggs, frozen peas, leftover cooked rice, and a carrot. You want a dinner you can make without shopping.',
+          'Write a message to ChatGPT asking it to suggest one dinner you can make with eggs, frozen peas, leftover cooked rice, and a carrot. Tell it you do not want to shop, ask for simple steps, and say any extra ingredients should be optional.',
           'List the ingredients, say they’re all you have, and ask for a recipe you can follow.',
           'I have eggs, frozen peas, leftover cooked rice, and a carrot. Suggest one dinner using those ingredients. Give me simple steps and mark any optional pantry extras.',
           [[/eggs?/i,'Include the eggs.'],[/rice/i,'Tell it you already have cooked rice.'],[/optional|without shop|only|no shop|on hand/i,'Say whether adding anything is optional.']]],
