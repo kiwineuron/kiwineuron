@@ -1,11 +1,17 @@
 .visitor-map-trigger {
+  --trigger-left: max(1rem, env(safe-area-inset-left));
+  --trigger-right: max(1rem, env(safe-area-inset-right));
   position: fixed;
-  right: 1rem;
-  bottom: 1rem;
+  left: var(--trigger-left);
+  bottom: max(1rem, env(safe-area-inset-bottom));
   z-index: 3;
+  width: max-content;
+  max-width: calc(100% - var(--trigger-left) - var(--trigger-right));
   display: inline-flex;
   align-items: center;
   gap: .6rem;
+  white-space: normal;
+  text-align: left;
   background: #174c36;
   box-shadow: 0 5px 22px #172c2538;
   border: 1px solid #ffffff40;
