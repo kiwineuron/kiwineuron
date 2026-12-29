@@ -163,6 +163,20 @@
 .everyday-actions [data-example-transcript] { background: #e4eddc; color: #174c36; }
 .everyday-feedback:not(:empty) { padding: .8rem 1rem; background: #edf4e9; border-radius: .7rem; }
 .everyday-feedback ul { margin: .4rem 0 0; padding-inline-start: 1.3rem; }
+.answer-review[hidden] { display: none; }
+.answer-review { margin-top: .8rem; border-color: #d8e2d2; }
+.answer-review h2 { margin: 0 0 .45rem; font-size: 1.2rem; }
+.answer-review h3 { margin: .9rem 0 .3rem; font-size: 1rem; }
+.answer-review-key { margin: .2rem 0 .65rem; color: #52645b; font-size: .9rem; }
+.answer-key-correct { color: #17633d; font-weight: 750; }
+.answer-key-missing { color: #a72e34; font-weight: 750; }
+.answer-review-text { padding: .8rem; border-radius: .65rem; background: #f7f8f4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.answer-correct { padding: .04em .12em; border-radius: .2em; color: #154e32; background: #ccebd5; }
+.answer-missing { margin: 0; padding-inline-start: 1.25rem; }
+.answer-missing li { margin-block: .45rem; color: #a72e34; }
+.answer-missing li span { display: block; color: #52645b; font-size: .92rem; }
+.answer-all-correct { color: #17633d; font-weight: 700; }
+.answer-improve { margin: .85rem 0 0; padding: .7rem .8rem; border-inline-start: 3px solid #6b985c; background: #edf4e9; }
 .everyday-example summary { cursor: pointer; font-weight: 700; }
 .everyday-example[open] p { margin: .55rem 0 0; }
 #everyday-next[hidden] { display: none; }

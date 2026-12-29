@@ -313,6 +313,7 @@
         <textarea id="everyday-draft" required rows="4" maxlength="3000" placeholder="Write your first attempt."></textarea>
         <div class="everyday-actions"><button type="submit">Try it</button></div>
       </form>`}
+      <section class="card answer-review" id="answer-review" aria-live="polite" hidden></section>
       <div class="everyday-feedback" id="everyday-feedback" role="status"></div>
       <section class="card discovery-reply" id="discovery-reply" hidden>
         <h2 id="discovery-reply-title" tabindex="-1">What this can do</h2>
@@ -341,6 +342,7 @@
     const field = find('#everyday-draft');
     const show = find('#discovery-show');
     const feedback = find('#everyday-feedback');
+    const answerReview = find('#answer-review');
     const reply = find('#discovery-reply');
     const coach = find('#discovery-coach');
     const refine = find('#discovery-refine');
@@ -370,13 +372,34 @@
     const scorePrompt = draft => {
       const checks = criteria || tips?.map(tip => {
         const words = tip.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) || [];
-        const ignored = new Set(['include','including','give','name','state','ask','tell','say','clear','short','specific','actual','real','useful','details','detail','result','context','supplied','provided','whether','which','what','thing','things','first','second','third','option','options','simple','small','plain','sample','practice','practise','explain','include','keep','make','show','write','provide','avoid']);
+        const ignored = new Set(['include','including','give','name','state','ask','tell','say','clear','short','specific','actual','real','useful','details','detail','result','context','supplied','provided','whether','which','what','thing','things','first','second','third','option','options','simple','small','plain','sample','practice','practise','explain','keep','make','show','write','provide','avoid']);
         const terms = [...new Set(words.filter(word=>!ignored.has(word)).map(word=>word.replace(/(?:ing|ed|es|s)$/,'')))];
-        return [new RegExp(terms.map(term=>term.replace(/[.*+?^\\{}()|[\]\\]/g,'\\$&')).join('|'),'i')];
+        const rule = new RegExp(terms.map(term=>term.replace(/[.*+?^\\{}()|[\]\\]/g,'\\$&')).join('|'),'i');
+        return [rule,tip];
       }) || [];
-      if (!checks.length) return 10;
-      const matched = checks.filter(([rule])=>rule.test(draft)).length;
-      return Math.round(matched*10/checks.length);
+      const results = checks.map(([rule,description]) => {
+        rule.lastIndex = 0;
+        return {description:description || 'Include this detail in your prompt.',match:rule.exec(draft)};
+      });
+      const matched = results.filter(item=>item.match);
+      const missing = results.filter(item=>!item.match);
+      return {score:checks.length ? Math.round(matched.length*10/checks.length) : 10,matched,missing};
+    };
+    const escapeHTML = text => text.replace(/[&<>"']/g,character=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
+    const showAnswerReview = (draft,result,heading='How your answer matched the lesson') => {
+      const ranges = result.matched.map(({match})=>[match.index,match.index+match[0].length]).sort((a,b)=>a[0]-b[0]);
+      let marked='',cursor=0;
+      for(const [start,end] of ranges){
+        if(start<cursor) continue;
+        marked+=escapeHTML(draft.slice(cursor,start))+'<mark class="answer-correct">'+escapeHTML(draft.slice(start,end))+'</mark>';
+        cursor=end;
+      }
+      marked+=escapeHTML(draft.slice(cursor));
+      const missing=result.missing.length
+        ? '<h3>Details to add</h3><ul class="answer-missing">'+result.missing.map(({description})=>'<li><strong>'+escapeHTML(description)+'</strong><span>Without this detail, ChatGPT may give a less useful or less relevant answer.</span></li>').join('')+'</ul>'
+        : '<p class="answer-all-correct">You included all the details this lesson was looking for.</p>';
+      answerReview.innerHTML='<h2>'+heading+' · '+result.score+'/10</h2><p class="answer-review-key"><span class="answer-key-correct">Green</span> marks details your answer included. <span class="answer-key-missing">Red</span> lists details to add.</p><p class="answer-review-text">'+(marked||'<span class="muted">No answer text to review.</span>')+'</p>'+missing+'<p class="answer-improve"><strong>For a more useful response</strong> Include the relevant context, constraints, and what you want ChatGPT to give you. A few specific details help it tailor the answer to you.</p>';
+      answerReview.hidden=false;
     };
 
     if (field) field.value = typeof saved.draft === 'string' ? saved.draft : transcript || '';
@@ -399,11 +422,14 @@
         return;
       }
       if (!tried(saved)) {
-        const score = scorePrompt(field.value);
+        const result = scorePrompt(field.value);
+        const score = result.score;
+        showAnswerReview(field.value,result);
         update({attempted:true, score, first:field.value, draft:field.value, revisionDraft:''});
         feedback.textContent = 'Your lesson score is ' + score + ' out of ' + attemptXP + '. You earned ' + score + ' XP. ' + (score === 10 ? 'Your response covers all the lesson details.' : 'Check the example reply for details you could add.') + ' You can move on now or try again for +5 XP if your second answer meets the full rubric.';
         onXP();
       } else {
+        showAnswerReview(saved.first || field.value,scorePrompt(saved.first || field.value));
         feedback.textContent = 'Your first score is saved. Review the example reply, then try again for +5 XP if your revision meets the full rubric.';
       }
       showReward();
@@ -425,7 +451,9 @@
         bonus.textContent = demo ? 'Try a prompt of your own before saving.' : 'Change the wording or add a detail before saving your second attempt.';
         return;
       }
-      const score = scorePrompt(draft);
+      const result = scorePrompt(draft);
+      const score = result.score;
+      showAnswerReview(draft,result,'How your revision matched the lesson');
       if (score < 10) {
         bonus.textContent = 'Your revision scores ' + score + ' out of 10. Add the missing lesson details, then try again. No bonus XP yet.';
         coach.textContent = getAdvice(draft);
