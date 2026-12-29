@@ -177,21 +177,24 @@
     }
   ];
 
+  const {everyday, other} = window.kiwiDiscoveryData;
+  const legacyChapters = [0, 1, 2, undefined, 4, 5, undefined, 3];
   const key = 'kiwineuron-everyday-practice-v1';
   const memory = {};
-  const route = (chapter, lesson) => '#everyday-' + (chapter + 1) + '-' + (lesson + 1);
+  const attemptXP = 10;
+  const bonusXP = 5;
+  const route = (chapter, lesson) => '#' + (chapter < 3 ? 'everyday-' : 'practice-') + (chapter + 1) + '-' + (lesson + 1);
   const place = chapter => 'last-lesson-chapter-' + chapter;
+  const numberOfLessons = chapter => chapter < 3 ? content[chapter].lessons.length : other[chapter-3].length;
   const chapters = content.map((chapter, index) => ({
     ...chapter,
     practice: index,
-    everyday: true,
     lessons: chapter.lessons.map(lesson => lesson[0])
   }));
 
   function readProgress() {
     try {
-      const stored = JSON.parse(localStorage.getItem(key) || '{}');
-      return {...stored, ...memory};
+      return {...JSON.parse(localStorage.getItem(key) || '{}'), ...memory};
     } catch {
       return {...memory};
     }
@@ -206,134 +209,208 @@
     } catch {}
   }
 
+  function tried(item) {
+    return item?.attempted === true || item?.passed === true;
+  }
+
   function completedCount(chapter, progress = readProgress()) {
-    return content[chapter].lessons.filter((_, index) => progress[route(chapter,index)]?.passed === true).length;
+    let count = 0;
+    for (let i=0; i<numberOfLessons(chapter); i++) {
+      if (tried(progress[route(chapter,i)])) count++;
+    }
+    return count;
+  }
+
+  function earned(legacy) {
+    const progress = readProgress();
+    const practice = [];
+    let xp = new Set(legacy.filter(id => Number.isInteger(id) && id >= 0 && id < 6)).size * 100;
+    for (let chapter=0; chapter<10; chapter++) {
+      for (let lesson=0; lesson<numberOfLessons(chapter); lesson++) {
+        const entry = progress[route(chapter,lesson)];
+        const id = 10*chapter + lesson;
+        if (entry?.attempted || (entry?.passed && !legacy.includes(legacyChapters[chapter]))) {
+          practice.push(1000 + id);
+          xp += attemptXP;
+        }
+        if (entry?.refined && tried(entry)) {
+          practice.push(2000 + id);
+          xp += bonusXP;
+        }
+      }
+    }
+    return {xp,practice};
   }
 
   function resume(chapter) {
     const progress = readProgress();
-    const lessons = content[chapter].lessons;
+    const total = numberOfLessons(chapter);
     const recent = progress[place(chapter)]?.index;
-    if (Number.isInteger(recent) && lessons[recent] && !progress[route(chapter,recent)]?.passed) {
+    if (Number.isInteger(recent) && recent >= 0 && recent < total && !tried(progress[route(chapter,recent)])) {
       return route(chapter,recent);
     }
-    const unfinishedDraft = lessons.findIndex((_, index) => {
-      const saved = progress[route(chapter,index)];
-      return !saved?.passed && typeof saved?.draft === 'string' && saved.draft.trim();
-    });
-    const firstIncomplete = lessons.findIndex((_, index) => !progress[route(chapter,index)]?.passed);
-    return route(chapter,unfinishedDraft >= 0 ? unfinishedDraft : Math.max(0,firstIncomplete));
+    for (let i=0; i<total; i++) if (!tried(progress[route(chapter,i)])) return route(chapter,i);
+    return route(chapter,0);
   }
 
   function started(chapter) {
-    const progress = readProgress();
-    return Number.isInteger(progress[place(chapter)]?.index) || content[chapter].lessons.some((_, index) => {
-      const saved = progress[route(chapter,index)];
-      return saved?.passed === true || (typeof saved?.draft === 'string' && Boolean(saved.draft.trim()));
-    });
+    return Number.isInteger(readProgress()[place(chapter)]?.index) || completedCount(chapter) > 0;
   }
 
-  function chapterLessons(index) {
+  function chapterLessons(index, titles) {
     const progress = readProgress();
-    const total = content[index].lessons.length;
     const completed = completedCount(index,progress);
+    const total = numberOfLessons(index);
     return `<div class="course-practice">
-      <div><strong>${completed} of ${total} lessons practised</strong><p>Write a prompt and get feedback here. Try any lesson, or follow them in order.</p></div>
+      <div><strong>${completed} of ${total} lessons tried</strong><p>Try each task here. Your first attempt earns ${attemptXP} XP. An optional second attempt earns ${bonusXP} more.</p></div>
       <a class="course-button" href="${resume(index)}">${completed === total ? 'Review lessons' : started(index) ? 'Resume practice' : 'Start lesson 1'} →</a>
     </div>
-    <div class="course-outline">
-      <h2>Practice lessons</h2>
-      <ol class="everyday-lesson-list">${content[index].lessons.map(([title],lesson) =>
-        `<li><a href="${route(index,lesson)}">${title}<span>${progress[route(index,lesson)]?.passed ? 'Practised' : 'Start'} <span aria-hidden="true">→</span></span></a></li>`
-      ).join('')}</ol>
-    </div>`;
+    <div class="course-outline"><h2>Practice lessons</h2><ol class="everyday-lesson-list">${titles.map((title,lesson) => {
+      const status = progress[route(index,lesson)];
+      return `<li><a href="${route(index,lesson)}">${title}<span>${status?.refined ? 'Bonus earned' : tried(status) ? 'Tried' : 'Start'} <span aria-hidden="true">→</span></span></a></li>`;
+    }).join('')}</ol></div>`;
   }
 
-  function mount(app, chapter, index, completeChapter, alreadyEarned) {
-    const item = content[chapter]?.lessons[index];
-    if (!item) return false;
-    const [title, scenario, instruction, example, criteria, transcript, note] = item;
+  function task(chapter,index,title) {
+    if (chapter < 3) {
+      const [name,scenario,instruction,example,criteria,transcript,note] = content[chapter].lessons[index];
+      return {title:name,scenario,example,criteria,transcript,note,tip:instruction,result:everyday[chapter][index]};
+    }
+    const [scenario,goal,result,...tips] = other[chapter-3][index];
+    return {title,scenario,goal,result,tips};
+  }
+
+  function mount(app, chapter, index, title, trackName, onXP) {
+    const {scenario,goal,result,example,criteria,tips,transcript,note,tip} = task(chapter,index,title);
     const id = route(chapter,index);
-    const total = content[chapter].lessons.length;
-    const saved = readProgress()[id];
+    const total = numberOfLessons(chapter);
+    let saved = readProgress()[id] || {};
     saveProgress(place(chapter),{index});
     const after = index + 1 < total
       ? {href:route(chapter,index+1),label:'Next lesson →'}
       : {href:'#chapter-' + (chapter + 1),label:'Back to chapter →'};
-    app.innerHTML = `<section class="course-detail everyday-activity" data-track="everyday" aria-labelledby="everyday-title">
-      <a href="#chapter-${chapter + 1}">← Chapter ${chapter + 1}</a>
-      <p class="course-order">Everyday life · Chapter ${chapter + 1} · Lesson ${index + 1} of ${total}</p>
+    app.innerHTML = `<section class="course-detail everyday-activity" aria-labelledby="everyday-title">
+      <a href="#chapter-${chapter+1}">← Chapter ${chapter+1}</a>
+      <p class="course-order">${trackName} · Chapter ${chapter+1} · Lesson ${index+1} of ${total}</p>
       <h1 id="everyday-title" tabindex="-1">${title}</h1>
-      <p class="course-time" id="everyday-count">${completedCount(chapter)} of ${total} lessons practised</p>
-      <div class="card everyday-scenario"><h2>Your situation</h2><p>${scenario}</p>${note ? `<p class="muted">${note}</p>` : ''}</div>
+      <p class="course-time" id="everyday-count"></p>
+      <div class="card everyday-scenario"><h2>Your task</h2><p>${scenario}</p>${goal ? `<p>${goal}</p>` : ''}
+      ${note ? `<p class="muted">${note}</p>` : ''}
+      </div>
       <form class="card everyday-prompt">
-        <label for="everyday-draft">Write your prompt</label>
-        <p id="everyday-instruction">${instruction}</p>
-        <textarea id="everyday-draft" required rows="5" maxlength="3000" aria-describedby="everyday-instruction" placeholder="Write what you would ask ChatGPT."></textarea>
-        <div class="everyday-actions">
-          <button type="submit">Check my prompt</button>
+        <label for="everyday-draft">What would you ask ChatGPT?</label>
+        <p>Try it in your own words. Your first attempt earns ${attemptXP} XP.</p>
+        <textarea id="everyday-draft" required rows="4" maxlength="3000" placeholder="Write your first attempt."></textarea>
+        <div class="everyday-actions"><button type="submit">Try it</button>
           ${transcript ? '<button type="button" data-example-transcript>Load sample transcript</button>' : ''}
         </div>
       </form>
-      <div class="everyday-feedback" id="everyday-feedback" role="status" aria-atomic="true"></div>
-      <details class="card everyday-example">
-        <summary>See a worked example</summary>
-        <p>${example}</p>
-      </details>
-      <nav class="course-navigation" aria-label="Practice navigation">
-        ${index > 0 ? `<a href="${route(chapter,index-1)}">← Previous lesson</a>` : ''}
-        <a class="course-button" id="everyday-next" href="${after.href}" ${saved?.passed ? '' : 'hidden'}>${after.label}</a>
-      </nav>
+      <div class="everyday-feedback" id="everyday-feedback" role="status"></div>
+      <section class="card discovery-reply" id="discovery-reply" hidden>
+        <h2>What this can do</h2>
+        <p class="muted">Sample ChatGPT reply for this situation</p>
+        <p>${result}</p>
+        <div class="everyday-actions">
+          <a id="everyday-next" class="course-button" href="${after.href}">${after.label}</a>
+          <button type="button" id="discovery-expand" aria-expanded="false" aria-controls="discovery-refine">Refine your prompt · +${bonusXP} XP</button>
+        </div>
+      </section>
+      <section class="card discovery-refine" id="discovery-refine" hidden>
+        <h2>Go a little further</h2>
+        ${tip ? `<p>${tip}</p>` : ''}
+        <p id="discovery-coach"></p>
+        ${example ? `<details class="everyday-example"><summary>See a possible rewrite</summary><p>${example}</p></details>` : ''}
+        <form id="discovery-revision">
+          <label for="discovery-second">Revise your prompt</label>
+          <textarea id="discovery-second" rows="4" maxlength="3000" required></textarea>
+          <div class="everyday-actions"><button type="submit">Save revision</button></div>
+        </form>
+        <p id="discovery-bonus" role="status"></p>
+      </section>
+      ${index > 0 ? `<nav class="course-navigation" aria-label="Practice navigation"><a href="${route(chapter,index-1)}">← Previous lesson</a></nav>` : ''}
     </section>`;
-    const form = app.querySelector('.everyday-prompt');
-    const field = app.querySelector('#everyday-draft');
-    const feedback = app.querySelector('#everyday-feedback');
-    const next = app.querySelector('#everyday-next');
-    const count = app.querySelector('#everyday-count');
-    field.value = typeof saved?.draft === 'string' ? saved.draft : '';
-    app.querySelector('#everyday-title').focus({preventScroll:true});
-    let awarded = alreadyEarned;
+    const find = selector => app.querySelector(selector);
+    const field = find('#everyday-draft');
+    const feedback = find('#everyday-feedback');
+    const reply = find('#discovery-reply');
+    const coach = find('#discovery-coach');
+    const refine = find('#discovery-refine');
+    const expand = find('#discovery-expand');
+    const second = find('#discovery-second');
+    const bonus = find('#discovery-bonus');
+    const count = find('#everyday-count');
+    const update = change => {
+      saveProgress(id,change);
+      saved = readProgress()[id];
+    };
+    const normalise = text => text.trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+    const setCount = () => { count.textContent = completedCount(chapter) + ' of ' + total + ' lessons tried'; };
+    const showReward = () => {
+      reply.hidden = !tried(saved);
+      if (saved.refined) expand.textContent = 'Review your revision · bonus earned';
+      setCount();
+    };
+    const getAdvice = draft => {
+      const suggestions = criteria?.filter(([rule]) => !rule.test(draft)).map(([,text]) => text);
+      if (suggestions?.length) return suggestions.join(' ');
+      if (tips) return 'To sharpen your prompt, consider ' + tips.join(' and ') + '.';
+      return 'Try one change that would make the reply easier to use. Give it one more detail or ask for a more practical format.';
+    };
 
-    field.addEventListener('input', () => saveProgress(id,{draft:field.value}));
-    app.querySelector('[data-example-transcript]')?.addEventListener('click',()=>{
+    field.value = typeof saved.draft === 'string' ? saved.draft : '';
+    showReward();
+    find('#everyday-title').focus({preventScroll:true});
+    field.addEventListener('input',()=>update({draft:field.value}));
+    second.addEventListener('input',()=>update({revisionDraft:second.value}));
+    find('[data-example-transcript]')?.addEventListener('click',()=>{
       if (field.value.trim()) {
         feedback.textContent = 'Clear your draft first if you want to replace it with the sample transcript.';
-        field.focus();
-        return;
+      } else {
+        field.value = transcript;
+        update({draft:field.value});
       }
-      field.value = transcript;
-      saveProgress(id,{draft:field.value});
       field.focus();
     });
-
-    form.addEventListener('submit', event => {
+    find('.everyday-prompt').addEventListener('submit',event=>{
       event.preventDefault();
-      const draft = field.value.trim();
-      if (draft.length < 15) {
-        feedback.textContent = 'Write at least one short sentence about what you want ChatGPT to do.';
+      if (!field.value.trim()) {
+        feedback.textContent = 'Try asking something about the task first.';
         return;
       }
-      const result = criteria.map(([rule,tip]) => ({matches:rule.test(draft),tip}));
-      const passed = result.every(check => check.matches);
-      saveProgress(id,{draft:field.value,...(passed ? {passed:true} : {})});
-      const done = completedCount(chapter);
-      let message = passed ? 'Your prompt includes the details this practice is looking for.' : 'Try adding the missing details and check your prompt again.';
-      if (passed) {
-        count.textContent = done + ' of ' + total + ' lessons practised';
-        next.hidden = false;
-        if (done === total && !awarded) {
-          completeChapter();
-          awarded = true;
-          message = 'Chapter complete. You earned 100 XP.';
-        }
+      if (!tried(saved)) {
+        update({attempted:true, first:field.value, draft:field.value, revisionDraft:''});
+        feedback.textContent = 'First attempt complete. +' + attemptXP + ' XP. You can move on now or choose to refine your prompt.';
+        onXP();
+      } else {
+        feedback.textContent = 'You’ve already tried this lesson. Continue or refine your prompt below.';
       }
-      const missing = result.filter(check => !check.matches);
-      feedback.innerHTML = `<p><strong>${message}</strong></p>${missing.length ? `<ul>${missing.map(check =>
-        `<li>${check.tip}</li>`
-      ).join('')}</ul>` : ''}`;
+      showReward();
     });
-    return true;
+    expand.addEventListener('click',()=>{
+      refine.hidden = !refine.hidden;
+      expand.setAttribute('aria-expanded',String(!refine.hidden));
+      if (!refine.hidden) {
+        coach.textContent = getAdvice(saved.first || field.value);
+        second.value = saved.revisionDraft || saved.revision || saved.first || field.value;
+        bonus.textContent = saved.refined ? 'You’ve already earned this lesson’s bonus XP.' : '';
+        second.focus();
+      }
+    });
+    find('#discovery-revision').addEventListener('submit',event=>{
+      event.preventDefault();
+      const draft = second.value.trim();
+      if (!tried(saved) || !normalise(draft) || normalise(draft) === normalise(saved.first || field.value)) {
+        bonus.textContent = 'Change the wording or add a detail before saving your second attempt.';
+        return;
+      }
+      const newBonus = !saved.refined;
+      update({refined:true, revision:draft, revisionDraft:second.value});
+      coach.textContent = getAdvice(draft);
+      bonus.textContent = newBonus ? 'Revision saved. +' + bonusXP + ' XP. You can move on when you’re ready.' : 'Revision saved.';
+      if (newBonus) onXP();
+      showReward();
+    });
   }
 
-  window.kiwiEveryday = {chapters, route, resume, started, chapterLessons, mount};
+  window.kiwiEveryday = {chapters, route, resume, started, chapterLessons, mount, completedCount, earned};
 })();

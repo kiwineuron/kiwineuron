@@ -149,9 +149,16 @@
   const lessonCount = chapters.reduce((total, chapter) => total + chapter.lessons.length, 0);
   const chapterHref = index => '#chapter-' + (index + 1);
 
-  // The existing practice is the completion requirement while the full lessons are being built.
   function isComplete(chapter, completed) {
-    return chapter.practice !== undefined && completed.includes(chapter.practice);
+    return (chapter.practice !== undefined && completed.includes(chapter.practice)) ||
+      window.kiwiEveryday.completedCount(chapters.indexOf(chapter)) === chapter.lessons.length;
+  }
+
+  function lessonInfo(index, lesson) {
+    const chapter = chapters[index];
+    const title = chapter?.lessons[lesson];
+    const track = title && tracks.find(entry => entry.chapters.includes(chapter));
+    return title && {title,track:track.title};
   }
 
   function progress(completed) {
@@ -198,15 +205,7 @@
   }
 
   function hasSavedPractice(chapter) {
-    if (chapter.everyday) return window.kiwiEveryday.started(chapter.practice);
-    if (chapter.practice === undefined) return false;
-    if (chapter.practice !== 0) {
-      return Boolean(readSaved('kiwineuron-practice-draft-' + chapter.practice)?.trim());
-    }
-    const lab = readSavedJSON('kiwineuron-chatgpt-lab-v2');
-    return Boolean(lab && !lab.finished && (lab.step > 0 || (
-      Array.isArray(lab.runs) && lab.runs.some(run => run?.draft || Object.keys(run?.performed || {}).length)
-    )));
+    return window.kiwiEveryday.started(chapters.indexOf(chapter));
   }
 
   function trackDestination(track, completed) {
@@ -217,8 +216,7 @@
     const destination = (chapter, label, practice = false) => {
       const index = chapters.indexOf(chapter);
       return {
-        href: practice && chapter.everyday ? window.kiwiEveryday.resume(index)
-          : practice && chapter.practice !== undefined ? '#lesson-' + chapter.practice : chapterHref(index),
+        href: practice ? window.kiwiEveryday.resume(index) : chapterHref(index),
         text: `${label} chapter ${index + 1}`
       };
     };
@@ -238,9 +236,7 @@
 
   function chapterCard(chapter, completed) {
     const index = chapters.indexOf(chapter);
-    const status = isComplete(chapter, completed) ? 'Complete'
-      : chapter.everyday ? '10 interactive lessons'
-      : chapter.practice === undefined ? 'Outline' : 'Outline + practice';
+    const status = isComplete(chapter, completed) ? 'Complete' : chapter.lessons.length + ' interactive lessons';
     return `<li>
       <a class="course-card" href="${chapterHref(index)}">
         <span class="course-order">Chapter ${index + 1}</span>
@@ -290,30 +286,22 @@
     </section>`;
   }
 
-  function chapterPage(index, existingLessons, completed) {
+  function chapterPage(index) {
     const chapter = chapters[index];
     if (!chapter) return null;
     const track = tracks.find(entry => entry.chapters.includes(chapter));
-    const practice = chapter.everyday ? undefined : existingLessons[chapter.practice];
     return `<section class="course-detail" data-track="${track.theme}" aria-labelledby="chapter-title">
       <a class="course-back" href="#learn">← All chapters</a>
       <p class="course-order">${track.title} · Chapter ${index + 1} of ${count}</p>
       <h1 id="chapter-title">${chapter.title}</h1>
       <p class="course-summary">${chapter.description}</p>
-      <p class="course-time">${chapter.lessons.length} ${chapter.everyday ? 'interactive' : 'planned'} lessons · about 15 minutes</p>
+      <p class="course-time">${chapter.lessons.length} interactive lessons · about 15 minutes</p>
       <div class="course-outcome">
         <h2>What you’ll practise</h2>
         <p>${chapter.outcome}</p>
       </div>
       ${index === count - 1 ? '<p>Use a sample connection for practice. Apps in ChatGPT can have different plan, region, and provider requirements.</p>' : ''}
-      ${practice ? `<div class="course-practice">
-        <div><strong>${isComplete(chapter, completed) ? 'Chapter complete' : 'Available practice'}</strong><p>${practice[0]}</p></div>
-        <a class="course-button" href="#lesson-${chapter.practice}">${isComplete(chapter, completed) ? 'Review practice' : 'Start practice'} →</a>
-      </div>` : ''}
-      ${chapter.everyday ? window.kiwiEveryday.chapterLessons(index) : `<div class="course-outline">
-        <h2>Planned lessons</h2>
-        <ol>${chapter.lessons.map(lesson => `<li>${lesson}</li>`).join('')}</ol>
-      </div>`}
+      ${window.kiwiEveryday.chapterLessons(index,chapter.lessons)}
       <nav class="course-navigation" aria-label="Chapter navigation">
         ${index > 0 ? `<a href="${chapterHref(index - 1)}">← Previous chapter</a>` : ''}
         ${index < count - 1 ? `<a href="${chapterHref(index + 1)}">Next chapter →</a>` : '<a href="#learn">All chapters →</a>'}
@@ -321,5 +309,5 @@
     </section>`;
   }
 
-  window.kiwiCourse = {overview, catalogue, chapterPage, count, progress, nextChapterForPractice, rememberChapter, rememberPractice};
+  window.kiwiCourse = {overview, catalogue, chapterPage, count, progress, lessonInfo, nextChapterForPractice, rememberChapter, rememberPractice};
 })();

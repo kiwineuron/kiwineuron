@@ -166,3 +166,21 @@
 .everyday-example summary { cursor: pointer; font-weight: 700; }
 .everyday-example[open] p { margin: .55rem 0 0; }
 #everyday-next[hidden] { display: none; }
+
+.discovery-reply { background: #f1f6eb; border-color: #d6e5cd; }
+.discovery-reply [hidden], .everyday-activity [hidden] { display: none; }
+.discovery-refine h2 { margin-bottom: .6rem; }
+.discovery-refine form { margin-top: .8rem; }
+.discovery-refine label { display: block; font-weight: 700; }
+.discovery-refine textarea {
+  display: block;
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  padding: .7rem;
+  border: 1px solid #a1b5a8;
+  border-radius: .65rem;
+  resize: vertical;
+}
+#discovery-expand { background: #e4eddc; color: #174c36; }
+.discovery-reply a { align-self: center; }

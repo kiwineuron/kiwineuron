@@ -34,11 +34,24 @@
     return [...new Set(progress.filter(id => Number.isInteger(id) && id >= 0 && id < 6))];
   }
 
+  function scorePayload(progress) {
+    // Keep even a fully completed course below the Worker's request size limit.
+    const bits = new Uint8Array(50);
+    for (const id of progress.practice) {
+      const bit = id < 2000 ? id - 1000 : 100 + id - 2000;
+      bits[bit >> 2] |= 1 << (bit % 4);
+    }
+    return {
+      lessons: completedLessons(progress.legacy),
+      practice: Array.from(bits, value => value.toString(16)).join('')
+    };
+  }
+
   async function sync(progress) {
     const profile = getProfile();
     if (!profile?.token || !profile.username) return null;
     try {
-      const {mine} = await request({action: 'sync', token: profile.token, lessons: completedLessons(progress)});
+      const {mine} = await request({action: 'sync', token: profile.token, ...scorePayload(progress)});
       return mine;
     } catch (error) {
       if (error.status === 404 && getProfile()?.token === profile.token) {
@@ -106,9 +119,11 @@
       member.hidden = !currentUser;
       if (mine) {
         const rank = mine.rank === null ? 'Finish a lesson to earn a rank.' : `Rank #${number.format(mine.rank)}.`;
-        score.textContent = `${mine.username} · ${number.format(mine.xp)} XP. ${rank}`;
+        const localXP = getProgress().xp;
+        score.textContent = `${mine.username} · ${number.format(mine.xp)} XP on the leaderboard. ${rank}`;
+        if (mine.xp < localXP) score.textContent += ` ${number.format(localXP)} XP on this device.`;
       } else {
-        const localXP = number.format(completedLessons(getProgress()).length * 100);
+        const localXP = number.format(getProgress().xp);
         score.textContent = currentUser ? `${currentUser} · ${localXP} XP on this device`
           : `${localXP} XP on this device. Join to put your score on the leaderboard.`;
       }
@@ -126,7 +141,7 @@
         body.append(row);
       }
       table.hidden = leaders.length === 0;
-      resultsStatus.textContent = leaders.length ? '' : 'No scores yet. Finish a lesson to earn your first 100 XP.';
+      resultsStatus.textContent = leaders.length ? '' : 'No scores yet. Try your first lesson to start earning XP.';
     }
 
     async function load(shouldSync = true) {
@@ -162,7 +177,7 @@
       try {
         const token = getProfile()?.token || crypto.randomUUID();
         saveProfile({token});
-        const {mine} = await request({action: 'join', token, username, lessons: completedLessons(getProgress())});
+        const {mine} = await request({action: 'join', token, username, ...scorePayload(getProgress())});
         saveProfile({token, username: mine.username});
         renderProfile(mine);
         status.textContent = 'You’ve joined the global leaderboard.';
