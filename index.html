@@ -330,6 +330,7 @@ let done=[];try{done=JSON.parse(localStorage.getItem('kiwi-progress')||'[]');if(
 </svg>`;
 const XP_PER_PRACTICE = 100;
 const SHOP_STORAGE_KEY = 'kiwi-shop-v1';
+const KIWI_SHOP_ENABLED = false;
 const shopCategories = {
   clothing: 'Clothing', background: 'Backgrounds', dance: 'Dances', treat: 'Treats', prop: 'Habitat Props'
 };
@@ -460,6 +461,13 @@ function mountHomeWardrobe() {
       model.canvas.remove();
     });
   });
+}
+
+function homeKiwi() {
+  const stage = kiwiShopStage(readKiwiShop().equipped);
+  return KIWI_SHOP_ENABLED
+    ? `<a href="#kiwi-shop" class="mascot kiwi-shop-link" aria-label="Open the Kiwi Shop">${stage}<strong>Visit the Kiwi Shop →</strong></a>`
+    : `<div class="mascot">${stage}</div>`;
 }
 
 function mountKiwiShop() {
@@ -762,7 +770,11 @@ function completeLesson(n) {
 }
 function render(){document.querySelector('#xp').textContent=currentXP().xp+' XP';let route=location.hash.slice(1)||'home';
 if (route === 'kiwi-shop') {
-  mountKiwiShop();
+  if (KIWI_SHOP_ENABLED) {
+    mountKiwiShop();
+  } else {
+    app.innerHTML = '<section class="card"><h1>The Kiwi Shop is closed</h1><a href="#home">Return home</a></section>';
+  }
   return;
 }
 if (route === 'leaderboard' && window.kiwiLeaderboard) {
@@ -804,7 +816,7 @@ if(window.mountKiwiTopicLesson){
   });
   return;
 }
-let l=lessons[n];app.innerHTML=`<section class="lesson"><a href="#learn">← All lessons</a><p class="eyebrow">LESSON ${n+1} OF ${lessons.length}</p><h1 style="font-size:42px">${l[0]}</h1><p>${l[2]}</p><div class="card basics-practice basics-activity"><h2>Try it yourself</h2><p>Write your own prompt and get feedback here.</p><details class="basics-example"><summary>See an example</summary><div class="prompt">${l[3]}</div></details><div id="lesson-practice"></div></div><h2>Quick check</h2><p>${l[4]}</p>${l[5].map((o,i)=>`<button class="option" data-i="${i}">${o}</button>`).join('')}<p id="feedback" role="status"></p><button id="next" hidden>Continue →</button></section>`;window.mountKiwiLessonPractice?.(document.querySelector('#lesson-practice'),n);document.querySelectorAll('.option').forEach(b=>b.onclick=()=>{if(Number(b.dataset.i)===l[6]){completeLesson(n);document.querySelector('#feedback').textContent='Correct! Great work. Lesson complete.';document.querySelector('#next').hidden=false;document.querySelectorAll('.option').forEach(x=>x.disabled=true)}else{document.querySelector('#feedback').textContent='Not quite. Review the explanation and try again.'}});document.querySelector('#next').onclick=()=>location.hash=n+1<lessons.length?'lesson-'+(n+1):'learn';return}let cards=lessons.map((l,i)=>`<article class="card"><p class="eyebrow">LESSON ${i+1} · ${done.includes(i)?'COMPLETE':'100 XP'}</p><h2>${l[0]}</h2><p class="muted">${l[1]}</p><button onclick="location.hash='lesson-${i}'">${done.includes(i)?'Review':'Start lesson'} →</button></article>`).join('');const chapterCount=window.kiwiCourse?.count??10;const chaptersDone=window.kiwiCourse?.progress(done)??0;const chapterMarkup=route==='home'?window.kiwiCourse?.overview(done)??'':window.kiwiCourse?.catalogue(done)||`<h2>Explore lessons</h2><div class="grid">${cards}</div>`;app.innerHTML=(route==='home'?`<div class="course-price-entry"><button type="button" id="show-course-price" aria-haspopup="dialog">How much is this course?</button></div><section class="hero course-hero"><div><h1>Learn ChatGPT by doing</h1><p>Use ChatGPT Free to make everyday tasks easier, save time at work, and learn or create something new.</p><button onclick="location.hash='learn'">Explore chapters →</button></div><a href="#kiwi-shop" class="mascot kiwi-shop-link" aria-label="Open the Kiwi Shop">${kiwiShopStage(readKiwiShop().equipped)}<strong>Visit the Kiwi Shop →</strong></a></section>`:'<h1 style="font-size:42px">Your learning journey</h1>')+`<section class="card"><h2>Your progress</h2><p>${chaptersDone} of ${chapterCount} chapters completed</p>${renderKiwiProgress(chaptersDone, chapterCount)}</section>`+chapterMarkup;window.mountKiwiFeed?.(app);if(route==='home')mountHomeWardrobe()}window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});render();
+let l=lessons[n];app.innerHTML=`<section class="lesson"><a href="#learn">← All lessons</a><p class="eyebrow">LESSON ${n+1} OF ${lessons.length}</p><h1 style="font-size:42px">${l[0]}</h1><p>${l[2]}</p><div class="card basics-practice basics-activity"><h2>Try it yourself</h2><p>Write your own prompt and get feedback here.</p><details class="basics-example"><summary>See an example</summary><div class="prompt">${l[3]}</div></details><div id="lesson-practice"></div></div><h2>Quick check</h2><p>${l[4]}</p>${l[5].map((o,i)=>`<button class="option" data-i="${i}">${o}</button>`).join('')}<p id="feedback" role="status"></p><button id="next" hidden>Continue →</button></section>`;window.mountKiwiLessonPractice?.(document.querySelector('#lesson-practice'),n);document.querySelectorAll('.option').forEach(b=>b.onclick=()=>{if(Number(b.dataset.i)===l[6]){completeLesson(n);document.querySelector('#feedback').textContent='Correct! Great work. Lesson complete.';document.querySelector('#next').hidden=false;document.querySelectorAll('.option').forEach(x=>x.disabled=true)}else{document.querySelector('#feedback').textContent='Not quite. Review the explanation and try again.'}});document.querySelector('#next').onclick=()=>location.hash=n+1<lessons.length?'lesson-'+(n+1):'learn';return}let cards=lessons.map((l,i)=>`<article class="card"><p class="eyebrow">LESSON ${i+1} · ${done.includes(i)?'COMPLETE':'100 XP'}</p><h2>${l[0]}</h2><p class="muted">${l[1]}</p><button onclick="location.hash='lesson-${i}'">${done.includes(i)?'Review':'Start lesson'} →</button></article>`).join('');const chapterCount=window.kiwiCourse?.count??10;const chaptersDone=window.kiwiCourse?.progress(done)??0;const chapterMarkup=route==='home'?window.kiwiCourse?.overview(done)??'':window.kiwiCourse?.catalogue(done)||`<h2>Explore lessons</h2><div class="grid">${cards}</div>`;app.innerHTML=(route==='home'?`<div class="course-price-entry"><button type="button" id="show-course-price" aria-haspopup="dialog">How much is this course?</button></div><section class="hero course-hero"><div><h1>Learn ChatGPT by doing</h1><p>Use ChatGPT Free to make everyday tasks easier, save time at work, and learn or create something new.</p><button onclick="location.hash='learn'">Explore chapters →</button></div>${homeKiwi()}</section>`:'<h1 style="font-size:42px">Your learning journey</h1>')+`<section class="card"><h2>Your progress</h2><p>${chaptersDone} of ${chapterCount} chapters completed</p>${renderKiwiProgress(chaptersDone, chapterCount)}</section>`+chapterMarkup;window.mountKiwiFeed?.(app);if(route==='home')mountHomeWardrobe()}window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});render();
 const coursePriceDialog = document.querySelector('#course-price');
 const coursePricePrompt = document.querySelector('#course-price-prompt');
 const coursePriceStatus = document.querySelector('#course-price-status');
