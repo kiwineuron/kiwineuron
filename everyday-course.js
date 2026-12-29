@@ -233,11 +233,12 @@
         const entry = progress[route(chapter,lesson)];
         const id = 10*chapter + lesson;
         if (entry?.attempted || (entry?.passed && !legacy.includes(legacyChapters[chapter]))) {
-          practice.push(1000 + id);
-          xp += attemptXP;
+          const score = Number.isInteger(entry?.score) ? Math.max(0,Math.min(attemptXP,entry.score)) : attemptXP;
+          practice.push(3000 + id*11 + score);
+          xp += score;
         }
-        if (entry?.refined && tried(entry)) {
-          practice.push(2000 + id);
+        if (entry?.refined && (entry?.revisionScore === undefined || entry.revisionScore === attemptXP) && tried(entry)) {
+          practice.push(5000 + id);
           xp += bonusXP;
         }
       }
@@ -266,7 +267,7 @@
     const total = numberOfLessons(index);
     const demo = content[index]?.demo;
     return `<div class="course-practice">
-      <div><strong>${completed} of ${total} lessons completed</strong><p>${demo === undefined ? 'Try each task here.' : 'Try the tasks here and explore one worked example.'} Each first attempt${demo === undefined ? '' : ' or completed demo'} earns ${attemptXP} XP. An optional practice round earns ${bonusXP} more.</p></div>
+      <div><strong>${completed} of ${total} lessons completed</strong><p>${demo === undefined ? 'Try each task here.' : 'Try the tasks here and explore one worked example.'} First attempts earn 0–${attemptXP} XP based on the lesson details you include. A fully correct second attempt earns ${bonusXP} more.</p></div>
       <a class="course-button" href="${resume(index)}">${completed === total ? 'Review lessons' : started(index) ? 'Resume practice' : 'Start lesson 1'} →</a>
     </div>
     <div class="course-outline"><h2>Lessons</h2><ol class="everyday-lesson-list">${titles.map((title,lesson) => {
@@ -305,10 +306,10 @@
       </div>
       ${demo ? `<section class="card">
         <h2>Example prompt</h2><p id="discovery-example-prompt">${example}</p>
-        <button type="button" id="discovery-show">See the reply · +${attemptXP} XP</button>
+      <button type="button" id="discovery-show">See the reply · +${attemptXP} XP</button>
       </section>` : `<form class="card everyday-prompt">
         <label for="everyday-draft">${transcript ? 'Edit the sample message' : 'What would you ask ChatGPT?'}</label>
-        <p>${transcript ? '' : 'Try it in your own words. '}Your first attempt earns ${attemptXP} XP.</p>
+        <p>${transcript ? '' : 'Try it in your own words. '}Your XP depends on how many of the lesson details your response includes.</p>
         <textarea id="everyday-draft" required rows="4" maxlength="3000" placeholder="Write your first attempt."></textarea>
         <div class="everyday-actions"><button type="submit">Try it</button></div>
       </form>`}
@@ -366,6 +367,17 @@
       if (tips) return 'To sharpen your prompt, consider ' + tips.join(' and ') + '.';
       return 'Try one change that would make the reply easier to use. Give it one more detail or ask for a more practical format.';
     };
+    const scorePrompt = draft => {
+      const checks = criteria || tips?.map(tip => {
+        const words = tip.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) || [];
+        const ignored = new Set(['include','including','give','name','state','ask','tell','say','clear','short','specific','actual','real','useful','details','detail','result','context','supplied','provided','whether','which','what','thing','things','first','second','third','option','options','simple','small','plain','sample','practice','practise','explain','include','keep','make','show','write','provide','avoid']);
+        const terms = [...new Set(words.filter(word=>!ignored.has(word)).map(word=>word.replace(/(?:ing|ed|es|s)$/,'')))];
+        return [new RegExp(terms.map(term=>term.replace(/[.*+?^\\{}()|[\]\\]/g,'\\$&')).join('|'),'i')];
+      }) || [];
+      if (!checks.length) return 10;
+      const matched = checks.filter(([rule])=>rule.test(draft)).length;
+      return Math.round(matched*10/checks.length);
+    };
 
     if (field) field.value = typeof saved.draft === 'string' ? saved.draft : transcript || '';
     showReward();
@@ -387,11 +399,12 @@
         return;
       }
       if (!tried(saved)) {
-        update({attempted:true, first:field.value, draft:field.value, revisionDraft:''});
-        feedback.textContent = 'First attempt complete. +' + attemptXP + ' XP. You can move on now or choose to refine your prompt.';
+        const score = scorePrompt(field.value);
+        update({attempted:true, score, first:field.value, draft:field.value, revisionDraft:''});
+        feedback.textContent = 'Your lesson score is ' + score + ' out of ' + attemptXP + '. You earned ' + score + ' XP. ' + (score === 10 ? 'Your response covers all the lesson details.' : 'Check the example reply for details you could add.') + ' You can move on now or try again for +5 XP if your second answer meets the full rubric.';
         onXP();
       } else {
-        feedback.textContent = 'You’ve already tried this lesson. Continue or refine your prompt below.';
+        feedback.textContent = 'Your first score is saved. Review the example reply, then try again for +5 XP if your revision meets the full rubric.';
       }
       showReward();
     });
@@ -412,8 +425,14 @@
         bonus.textContent = demo ? 'Try a prompt of your own before saving.' : 'Change the wording or add a detail before saving your second attempt.';
         return;
       }
+      const score = scorePrompt(draft);
+      if (score < 10) {
+        bonus.textContent = 'Your revision scores ' + score + ' out of 10. Add the missing lesson details, then try again. No bonus XP yet.';
+        coach.textContent = getAdvice(draft);
+        return;
+      }
       const newBonus = !saved.refined;
-      update({refined:true, revision:draft, revisionDraft:second.value});
+      update({refined:true, revisionScore:10, revision:draft, revisionDraft:second.value});
       coach.textContent = getAdvice(draft);
       const savedMessage = demo ? 'Prompt saved.' : 'Revision saved.';
       bonus.textContent = newBonus ? savedMessage + ' +' + bonusXP + ' XP. You can move on when you’re ready.' : savedMessage;

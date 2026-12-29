@@ -35,15 +35,9 @@
   }
 
   function scorePayload(progress) {
-    // Keep even a fully completed course below the Worker's request size limit.
-    const bits = new Uint8Array(50);
-    for (const id of progress.practice) {
-      const bit = id < 2000 ? id - 1000 : 100 + id - 2000;
-      bits[bit >> 2] |= 1 << (bit % 4);
-    }
     return {
       lessons: completedLessons(progress.legacy),
-      practice: Array.from(bits, value => value.toString(16)).join('')
+      practice: progress.practice
     };
   }
 
