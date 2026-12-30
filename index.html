@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="visitor-map-api" content="https://kiwineuron-check-ins.jfscherer107.workers.dev/api/weekly-visits"><meta name="leaderboard-api" content="https://kiwineuron-check-ins.jfscherer107.workers.dev/api/leaderboard"><title>KiwiNeuron — Learn AI by doing</title><style>*{box-sizing:border-box}body{margin:0;background:#f8f6ef;color:#172c25;font:16px/1.6 system-ui,sans-serif}header,main,footer{max-width:1120px;margin:auto;padding:24px}header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}nav{display:flex;gap:20px;align-items:center}a{color:inherit}button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 20px;background:#174c36;color:white;font-weight:650}button:hover{background:#286b4b}button:focus-visible,a:focus-visible{outline:3px solid #83ad51;outline-offset:4px}.brand{font-size:25px;font-weight:800;letter-spacing:-1px}.hero{display:grid;grid-template-columns:1.3fr 1fr;align-items:center;gap:30px;padding:48px 0}.eyebrow{letter-spacing:2px;font-size:12px;font-weight:800;color:#46703a}h1{font-size:clamp(38px,6vw,68px);line-height:1.08;letter-spacing:-2px;margin:15px 0}h2{line-height:1.2}p{max-width:65ch}.mascot{background:#e5ebd7;border-radius:32px;text-align:center;padding:24px}.mascot svg{width:75%;max-width:260px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.card{background:white;border:1px solid #e1e4d9;border-radius:18px;padding:22px}.muted{color:#52645b}.pill{background:#e2ead5;border-radius:30px;padding:8px 14px;font-weight:700}
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="visitor-map-api" content="https://kiwineuron-check-ins.jfscherer107.workers.dev/api/weekly-visits"><meta name="leaderboard-api" content="https://kiwineuron-check-ins.jfscherer107.workers.dev/api/leaderboard"><meta name="reviews-api" content="https://kiwineuron-check-ins.jfscherer107.workers.dev/api/reviews"><title>KiwiNeuron — Learn AI by doing</title><style>*{box-sizing:border-box}body{margin:0;background:#f8f6ef;color:#172c25;font:16px/1.6 system-ui,sans-serif}header,main,footer{max-width:1120px;margin:auto;padding:24px}header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}nav{display:flex;gap:20px;align-items:center}a{color:inherit}button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 20px;background:#174c36;color:white;font-weight:650}button:hover{background:#286b4b}button:focus-visible,a:focus-visible{outline:3px solid #83ad51;outline-offset:4px}.brand{font-size:25px;font-weight:800;letter-spacing:-1px}.hero{display:grid;grid-template-columns:1.3fr 1fr;align-items:center;gap:30px;padding:48px 0}.eyebrow{letter-spacing:2px;font-size:12px;font-weight:800;color:#46703a}h1{font-size:clamp(38px,6vw,68px);line-height:1.08;letter-spacing:-2px;margin:15px 0}h2{line-height:1.2}p{max-width:65ch}.mascot{background:#e5ebd7;border-radius:32px;text-align:center;padding:24px}.mascot svg{width:75%;max-width:260px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}.card{background:white;border:1px solid #e1e4d9;border-radius:18px;padding:22px}.muted{color:#52645b}.pill{background:#e2ead5;border-radius:30px;padding:8px 14px;font-weight:700}
 .kiwi-shop-link { display: block; text-decoration: none; border: 1px solid #c6d5bc; overflow: hidden; }
 .kiwi-shop-link:hover { border-color: #6c995f; }
 .kiwi-shop-link strong { display: block; margin-top: .45rem; color: #174c36; }
@@ -231,8 +231,8 @@
 <link rel="stylesheet" href="./visitor-map.css?v=globe-left-1">
 <link rel="stylesheet" href="./chatgpt-basics.css?v=practical-1">
 <link rel="stylesheet" href="./course-chapters.css?v=room-layout-demo-1">
-<link rel="stylesheet" href="./leaderboard.css?v=1">
-<header><a class="brand" href="#home" style="text-decoration:none">KiwiNeuron</a><nav><a href="#home">Home</a><a href="#learn">Chapters</a><a href="#leaderboard">Leaderboard</a><span class="pill" id="xp">0 XP</span></nav></header><main id="app"></main><footer>KiwiNeuron · Independent AI education. Not affiliated with OpenAI. Progress is stored on this device.</footer>
+<link rel="stylesheet" href="./leaderboard.css?v=1"><link rel="stylesheet" href="./reviews.css?v=reviews-1">
+<header><a class="brand" href="#home" style="text-decoration:none">KiwiNeuron</a><nav><a href="#home">Home</a><a href="#learn">Chapters</a><a href="#leaderboard">Leaderboard</a><a href="#reviews">Reviews</a><span class="pill" id="xp">0 XP</span></nav></header><main id="app"></main><footer>KiwiNeuron · Independent AI education. Not affiliated with OpenAI. Progress is stored on this device.</footer>
 <script src="./chatgpt-basics.js?v=practical-1"></script>
 <script src="./course-discovery-data.js?v=local-outage-1"></script>
 <script src="./everyday-course.js?v=room-layout-demo-1"></script>
@@ -241,6 +241,7 @@
 <script src="./kiwi-wardrobe.js?v=portrait-360"></script>
 <script src="./kiwi-turn-3d.js?v=portrait-360"></script>
 <script src="./leaderboard.js?v=scored-xp-1"></script>
+<script src="./reviews.js?v=reviews-1"></script>
 <script>
 const lessons = [
   ['ChatGPT basics', 'Use chat controls to tackle everyday questions in 20 activities.'],
@@ -731,6 +732,10 @@ if (route === 'kiwi-shop') {
   } else {
     app.innerHTML = '<section class="card"><h1>The Kiwi Shop is closed</h1><a href="#home">Return home</a></section>';
   }
+  return;
+}
+if (route === 'reviews' && window.kiwiReviews) {
+  window.kiwiReviews.mount(app);
   return;
 }
 if (route === 'leaderboard' && window.kiwiLeaderboard) {
