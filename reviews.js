@@ -2,6 +2,7 @@
   const endpoint = document.querySelector('meta[name="reviews-api"]')?.content
     || new URL('./api/reviews', location.href);
   const formatter = new Intl.DateTimeFormat(undefined, {dateStyle: 'medium'});
+  const hiddenReviewIds = new Set(['d440bd6b-b6ce-436f-89ae-a4171b6ff196']);
 
   async function request(payload) {
     const response = await fetch(endpoint, payload ? {
@@ -50,7 +51,8 @@
     async function load() {
       listStatus.textContent = 'Loading reviews…';
       try {
-        const {reviews} = await request();
+        const {reviews: allReviews} = await request();
+        const reviews = allReviews.filter(review => !hiddenReviewIds.has(review.id));
         list.replaceChildren();
         if (!reviews.length) {
           listStatus.textContent = 'No reviews yet. You can be the first to share one.';
