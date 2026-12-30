@@ -2,12 +2,27 @@
   const endpoint = document.querySelector('meta[name="analytics-track-api"]')?.content
     || new URL('./api/analytics/track', location.href);
   const sessionKey = 'kiwineuron-analytics-session-v1';
+  const visitorKey = 'kiwineuron-analytics-visitor-v1';
+  const idPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
   const lastSeenKey = 'kiwineuron-analytics-last-seen-v1';
   const endedKey = 'kiwineuron-analytics-ended-v1';
   let chapter = null;
   let completedChapters = [];
   let knownCompleted;
   let sessionId;
+
+  function getVisitorId() {
+    try {
+      const saved = localStorage.getItem(visitorKey);
+      if (saved && idPattern.test(saved)) return saved;
+      const created = crypto.randomUUID();
+      localStorage.setItem(visitorKey, created);
+      return created;
+    } catch {
+      return null;
+    }
+  }
+  const visitorId = getVisitorId();
 
   function getSessionId() {
     try {
@@ -53,7 +68,7 @@
     return fetch(endpoint, {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({sessionId, chapter, completedChapters, ended}),
+      body: JSON.stringify({sessionId, visitorId, chapter, completedChapters, ended}),
       keepalive: true,
       credentials: 'omit'
     }).catch(() => {});

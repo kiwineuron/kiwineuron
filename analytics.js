@@ -47,13 +47,13 @@
       <section class="analytics-dashboard" hidden aria-live="polite">
         <div class="analytics-toolbar"><p class="analytics-updated"></p><div><button type="button" class="analytics-refresh">Refresh now</button> <button type="button" class="analytics-lock">Lock dashboard</button></div></div>
         <div class="analytics-summary-grid"></div>
-        <section class="card analytics-section"><h2>Traffic and learning by country</h2><p class="muted">Page loads are all-time. Sessions, stay time and chapter progress are tracked from the analytics launch date.</p><div class="analytics-table-wrap"><table><thead><tr><th>Country</th><th>Page loads</th><th>Sessions · 30 days</th><th>Average stay</th><th>Chapters finished</th><th>Avg chapters/session</th></tr></thead><tbody class="analytics-countries"></tbody></table></div></section>
+        <section class="card analytics-section"><h2>Traffic and learning by country</h2><p class="muted">Page loads are all-time. Sessions, estimated unique browsers, stay time and chapter progress are tracked from the analytics launch date.</p><div class="analytics-table-wrap"><table><thead><tr><th>Country</th><th>Page loads</th><th>Sessions · 30 days</th><th>Unique browsers · 30 days</th><th>Average stay</th><th>Chapters finished</th><th>Avg chapters/session</th></tr></thead><tbody class="analytics-countries"></tbody></table></div></section>
         <div class="analytics-detail-grid">
           <section class="card analytics-section"><h2>Chapters finished</h2><p class="muted">Unique chapter completions over the last 30 days.</p><ol class="analytics-chapter-list"></ol></section>
           <section class="card analytics-section"><h2>Completed before leaving</h2><p class="muted">Sessions grouped by how many full chapters were completed.</p><div class="analytics-table-wrap"><table><thead><tr><th>Chapters completed</th><th>Sessions · 30 days</th></tr></thead><tbody class="analytics-dropoff"></tbody></table></div></section>
         </div>
         <section class="card analytics-section"><h2>Completed before leaving · by country</h2><p class="muted">Each row is a country; the columns count sessions ending after 0–10 completed chapters.</p><div class="analytics-table-wrap"><table><thead class="analytics-country-dropoff-head"></thead><tbody class="analytics-country-dropoff"></tbody></table></div></section>
-        <p class="analytics-source muted">Country is estimated by Cloudflare at country level. Session length uses anonymous browser heartbeats while the page is visible. No names or IP addresses are stored in these analytics.</p>
+        <p class="analytics-source muted">Unique browsers are estimated with a random first-party browser ID over the last 30 days; they are not a count of verified people. One person using multiple browsers or devices can count more than once, and a shared browser counts once. Country is estimated by Cloudflare. No names or IP addresses are stored in these analytics.</p>
       </section>
     </section>`;
     const login = app.querySelector('.analytics-login');
@@ -89,6 +89,7 @@
         ['Live now', countFormat.format(data.activeNow)],
         ['Page loads · all time', countFormat.format(data.totalPageLoads)],
         ['Sessions · 30 days', countFormat.format(data.totalSessions)],
+        ['Unique browsers · 30 days', countFormat.format(data.totalUniqueVisitors)],
         ['Average stay · 30 days', duration(data.averageStaySeconds)],
         ['Chapters finished · 30 days', countFormat.format(data.totalChapterCompletions)]
       ];
@@ -104,7 +105,7 @@
       }
 
       const byCountry = [...data.countries].sort((a, b) => b.pageLoads - a.pageLoads || b.sessions - a.sessions);
-      fillRows(countries, byCountry, row => [countryName(row.country), countFormat.format(row.pageLoads), countFormat.format(row.sessions), duration(row.averageStaySeconds), countFormat.format(row.chapterCompletions), row.sessions ? (row.chapterCompletions / row.sessions).toFixed(2) : '—']);
+      fillRows(countries, byCountry, row => [countryName(row.country), countFormat.format(row.pageLoads), countFormat.format(row.sessions), countFormat.format(row.uniqueVisitors), duration(row.averageStaySeconds), countFormat.format(row.chapterCompletions), row.sessions ? (row.chapterCompletions / row.sessions).toFixed(2) : '—']);
       chapters.replaceChildren();
       for (const item of data.chapterCompletionsByChapter) {
         const line = document.createElement('li');

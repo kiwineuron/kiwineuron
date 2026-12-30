@@ -231,8 +231,8 @@
 <link rel="stylesheet" href="./visitor-map.css?v=regional-zoom-1">
 <link rel="stylesheet" href="./chatgpt-basics.css?v=practical-1">
 <link rel="stylesheet" href="./course-chapters.css?v=room-layout-demo-1">
-<link rel="stylesheet" href="./leaderboard.css?v=1"><link rel="stylesheet" href="./reviews.css?v=reviews-1"><link rel="stylesheet" href="./analytics.css?v=analytics-1">
-<header><a class="brand" href="#home" style="text-decoration:none">KiwiNeuron</a><nav><a href="#home">Home</a><a href="#learn">Chapters</a><a href="#leaderboard">Leaderboard</a><a href="#reviews">Reviews</a><span class="pill" id="xp">0 XP</span></nav></header><main id="app"></main><footer>KiwiNeuron · Independent AI education. Not affiliated with OpenAI. Progress is stored on this device.</footer>
+<link rel="stylesheet" href="./leaderboard.css?v=1"><link rel="stylesheet" href="./reviews.css?v=reviews-1"><link rel="stylesheet" href="./analytics.css?v=analytics-2"><link rel="stylesheet" href="./donate.css?v=donate-1">
+<header><a class="brand" href="#home" style="text-decoration:none">KiwiNeuron</a><nav><a href="#home">Home</a><a href="#learn">Chapters</a><a href="#leaderboard">Leaderboard</a><a href="#reviews">Reviews</a><a href="#donate">Donate</a><span class="pill" id="xp">0 XP</span></nav></header><main id="app"></main><footer>KiwiNeuron · Independent AI education. Not affiliated with OpenAI. Progress is stored on this device. Anonymous analytics uses a random first-party browser ID to estimate unique browsers; switching devices or clearing site data may count you again.</footer>
 <script src="./chatgpt-basics.js?v=practical-1"></script>
 <script src="./course-discovery-data.js?v=local-outage-1"></script>
 <script src="./everyday-course.js?v=room-layout-demo-1"></script>
@@ -242,8 +242,9 @@
 <script src="./kiwi-turn-3d.js?v=portrait-360"></script>
 <script src="./leaderboard.js?v=scored-xp-1"></script>
 <script src="./reviews.js?v=reviews-1"></script>
-<script src="./analytics.js?v=analytics-1"></script>
-<script src="./analytics-tracker.js?v=analytics-1"></script>
+<script src="./donate.js?v=donate-1"></script>
+<script src="./analytics.js?v=analytics-2"></script>
+<script src="./analytics-tracker.js?v=analytics-2"></script>
 <script>
 const lessons = [
   ['ChatGPT basics', 'Use chat controls to tackle everyday questions in 20 activities.'],
@@ -742,6 +743,10 @@ if (route === 'kiwi-shop') {
 }
 if (route === 'analytics' && window.kiwiAnalyticsDashboard) {
   window.kiwiAnalyticsDashboard.mount(app);
+  return;
+}
+if (route === 'donate' && window.kiwiDonate) {
+  window.kiwiDonate.mount(app);
   return;
 }
 if (route === 'reviews' && window.kiwiReviews) {

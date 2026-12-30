@@ -1,0 +1,26 @@
+.donate-page { max-width: 680px; margin: 2rem auto 3rem; }
+.donate-page h1 { margin-bottom: .6rem; }
+.donate-intro { color: #52645b; margin-top: 0; }
+.donate-card { margin: 1.3rem 0; }
+.donate-choices { border: 0; padding: 0; margin: 0; }
+.donate-choices legend { font-weight: 750; margin-bottom: .7rem; }
+.donate-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .55rem; }
+.donate-amount { background: #e7eedd; border: 1px solid #b6c7b4; color: #174c36; padding: .7rem .4rem; }
+.donate-amount:hover, .donate-amount[aria-pressed="true"] { background: #d4e4c9; border-color: #46703a; box-shadow: inset 0 0 0 1px #46703a; }
+.donate-custom-label { display: flex; align-items: center; gap: .5rem; margin: 1rem 0 .4rem; font-weight: 650; }
+.donate-custom-input { display: flex; align-items: center; gap: .45rem; max-width: 250px; color: #52645b; }
+.donate-custom-input input { width: 100%; min-width: 0; border: 1px solid #b6c7b4; border-radius: .6rem; padding: .55rem .65rem; font: inherit; color: #172c25; background: white; }
+.donate-custom-input input:disabled { background: #f2f1eb; }
+.donate-amount-error { min-height: 1.3em; margin: .3rem 0 0; color: #9a342e; font-size: .86rem; }
+.donate-submit { width: 100%; margin-top: .65rem; }
+.donate-checkout-status { margin: .65rem 0 0; color: #52645b; font-size: .86rem; }
+.donate-legal { margin-top: 1rem; color: #43584d; font-size: .76rem; line-height: 1.5; }
+.donate-legal summary { cursor: pointer; font-weight: 700; }
+.donate-legal div { margin-top: .45rem; }
+.donate-legal p { margin: .55rem 0; }
+.donate-back { font-size: .9rem; }
+@media (max-width: 420px) {
+  .donate-page { margin-top: 1rem; }
+  .donate-presets { gap: .35rem; }
+  .donate-amount { padding-inline: .2rem; font-size: .88rem; }
+}
