@@ -228,10 +228,10 @@
   .kiwi-progress__walker, .kiwi-progress__walker svg, .kiwi-progress__walker [data-kiwi-leg] { animation: none; }
 }
 .lesson{max-width:760px;margin:auto}.option{display:block;width:100%;text-align:left;background:white;color:#173b2b;border:1px solid #ccd7c9;margin:10px 0}.option:hover{background:#e6eedc}.option:disabled{cursor:default}.prompt{white-space:pre-wrap;background:#eef1e7;padding:18px;border-radius:12px}footer{font-size:13px;color:#52645b;border-top:1px solid #ddd} @media(max-width:650px){.hero{grid-template-columns:1fr;padding:20px 0}header nav{flex-wrap:wrap;gap:8px 12px;min-width:0}header,main{padding:18px}}</style>
-<link rel="stylesheet" href="./visitor-map.css?v=regional-zoom-1">
+<link rel="stylesheet" href="./visitor-map.css?v=regional-zoom-2">
 <link rel="stylesheet" href="./chatgpt-basics.css?v=practical-1">
 <link rel="stylesheet" href="./course-chapters.css?v=room-layout-demo-1">
-<link rel="stylesheet" href="./leaderboard.css?v=1"><link rel="stylesheet" href="./reviews.css?v=reviews-1"><link rel="stylesheet" href="./analytics.css?v=analytics-2"><link rel="stylesheet" href="./donate.css?v=donate-1">
+<link rel="stylesheet" href="./leaderboard.css?v=1"><link rel="stylesheet" href="./reviews.css?v=reviews-1"><link rel="stylesheet" href="./analytics.css?v=analytics-2"><link rel="stylesheet" href="./donate.css?v=donate-2">
 <header><a class="brand" href="#home" style="text-decoration:none">KiwiNeuron</a><nav><a href="#home">Home</a><a href="#learn">Chapters</a><a href="#leaderboard">Leaderboard</a><a href="#reviews">Reviews</a><a href="#donate">Donate</a><span class="pill" id="xp">0 XP</span></nav></header><main id="app"></main><footer>KiwiNeuron · Independent AI education. Not affiliated with OpenAI. Progress is stored on this device. Anonymous analytics uses a random first-party browser ID to estimate unique browsers; switching devices or clearing site data may count you again.</footer>
 <script src="./chatgpt-basics.js?v=practical-1"></script>
 <script src="./course-discovery-data.js?v=local-outage-1"></script>
@@ -242,7 +242,7 @@
 <script src="./kiwi-turn-3d.js?v=portrait-360"></script>
 <script src="./leaderboard.js?v=scored-xp-1"></script>
 <script src="./reviews.js?v=reviews-1"></script>
-<script src="./donate.js?v=donate-1"></script>
+<script src="./donate.js?v=donate-2"></script>
 <script src="./analytics.js?v=analytics-2"></script>
 <script src="./analytics-tracker.js?v=analytics-2"></script>
 <script>
@@ -795,5 +795,5 @@ if(window.mountKiwiTopicLesson){
 let l=lessons[n];app.innerHTML=`<section class="lesson"><a href="#learn">← All lessons</a><p class="eyebrow">LESSON ${n+1} OF ${lessons.length}</p><h1 style="font-size:42px">${l[0]}</h1><p>${l[2]}</p><div class="card basics-practice basics-activity"><h2>Try it yourself</h2><p>Write your own prompt and get feedback here.</p><details class="basics-example"><summary>See an example</summary><div class="prompt">${l[3]}</div></details><div id="lesson-practice"></div></div><h2>Quick check</h2><p>${l[4]}</p>${l[5].map((o,i)=>`<button class="option" data-i="${i}">${o}</button>`).join('')}<p id="feedback" role="status"></p><button id="next" hidden>Continue →</button></section>`;window.mountKiwiLessonPractice?.(document.querySelector('#lesson-practice'),n);document.querySelectorAll('.option').forEach(b=>b.onclick=()=>{if(Number(b.dataset.i)===l[6]){completeLesson(n);document.querySelector('#feedback').textContent='Correct! Great work. Lesson complete.';document.querySelector('#next').hidden=false;document.querySelectorAll('.option').forEach(x=>x.disabled=true)}else{document.querySelector('#feedback').textContent='Not quite. Review the explanation and try again.'}});document.querySelector('#next').onclick=()=>location.hash=n+1<lessons.length?'lesson-'+(n+1):'learn';return}let cards=lessons.map((l,i)=>`<article class="card"><p class="eyebrow">LESSON ${i+1} · ${done.includes(i)?'COMPLETE':'100 XP'}</p><h2>${l[0]}</h2><p class="muted">${l[1]}</p><button onclick="location.hash='lesson-${i}'">${done.includes(i)?'Review':'Start lesson'} →</button></article>`).join('');const chapterCount=window.kiwiCourse?.count??10;const chaptersDone=window.kiwiCourse?.progress(done)??0;const chapterMarkup=route==='home'?window.kiwiCourse?.overview(done)??'':window.kiwiCourse?.catalogue(done)||`<h2>Explore lessons</h2><div class="grid">${cards}</div>`;app.innerHTML=(route==='home'?`<section class="hero course-hero"><div><h1>Learn ChatGPT by doing</h1><p>Use ChatGPT Free to make everyday tasks easier, save time at work, and learn or create something new.</p><button onclick="location.hash='learn'">Explore chapters →</button></div>${homeKiwi()}</section>`:'<h1 style="font-size:42px">Your learning journey</h1>')+`<section class="card"><h2>Your progress</h2><p>${chaptersDone} of ${chapterCount} chapters completed</p>${renderKiwiProgress(chaptersDone, chapterCount)}</section>`+chapterMarkup;window.mountKiwiFeed?.(app);if(route==='home')mountHomeWardrobe()}window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});render();
 if (location.hash !== '#leaderboard') window.kiwiLeaderboard?.sync(currentXP()).catch(() => {});
 </script>
-<script type="module" src="./visitor-map.js?v=regional-zoom-1"></script>
+<script type="module" src="./visitor-map.js?v=regional-zoom-2"></script>
 </html>

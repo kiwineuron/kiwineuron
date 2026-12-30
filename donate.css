@@ -14,6 +14,7 @@
 .donate-amount-error { min-height: 1.3em; margin: .3rem 0 0; color: #9a342e; font-size: .86rem; }
 .donate-submit { width: 100%; margin-top: .65rem; }
 .donate-checkout-status { margin: .65rem 0 0; color: #52645b; font-size: .86rem; }
+.donate-rate-status { margin: .35rem 0 0; color: #52645b; font-size: .78rem; }
 .donate-legal { margin-top: 1rem; color: #43584d; font-size: .76rem; line-height: 1.5; }
 .donate-legal summary { cursor: pointer; font-weight: 700; }
 .donate-legal div { margin-top: .45rem; }

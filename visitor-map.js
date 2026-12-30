@@ -1,5 +1,5 @@
 import {createKiwiIntro, kiwiIntroDuration} from './kiwi-intro.js?v=flight-1';
-import {createGlobeRenderer, drawGlobeScene, globeView, projectOnGlobe, radians, satelliteOpacity} from './learner-globe.js?v=regional-zoom-1';
+import {createGlobeRenderer, drawGlobeScene, globeView, projectOnGlobe, radians, satelliteOpacity} from './learner-globe.js?v=regional-zoom-2';
 
 const endpoint = document.querySelector('meta[name="visitor-map-api"]')?.content
   || new URL('./api/weekly-visits', location.href);
@@ -35,8 +35,8 @@ setInterval(sendLiveHeartbeat, 30_000);
 document.addEventListener('visibilitychange', sendLiveHeartbeat);
 const format = new Intl.NumberFormat('en');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-// On this 720 px canvas, a scale near 174× covers about 200 km across.
-const maxZoom = 174;
+// On this 720 px canvas, this scale covers about 10,000 km across.
+const maxZoom = 3.475;
 const maxLatitude = 86 * radians;
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const normalizeLongitude = longitude => ((longitude + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
@@ -234,13 +234,14 @@ function moveTo(target) {
   cancelAnimationFrame(travelFrame);
   const start = performance.now();
   const initial = {...view};
+  const targetRadius = clamp(target.radius ?? initial.radius, globeView.radius, globeView.radius * maxZoom);
   const delta = normalizeLongitude(target.longitude - initial.longitude);
   function animate(now) {
     const progress = motion.matches ? 1 : clamp((now - start) / 340, 0, 1);
     const t = progress * progress * (3 - 2 * progress);
     view.longitude = normalizeLongitude(initial.longitude + delta * t);
     view.latitude = initial.latitude + (target.latitude - initial.latitude) * t;
-    view.radius = initial.radius + (target.radius - initial.radius) * t;
+    view.radius = initial.radius + (targetRadius - initial.radius) * t;
     draw();
     if (progress < 1) travelFrame = requestAnimationFrame(animate);
   }

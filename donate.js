@@ -2,6 +2,8 @@
   const paymentLinks = window.kiwiDonationPaymentLinks || {};
   const presets = [5, 10, 15, 20];
   const money = new Intl.NumberFormat('en-NZ', {style: 'currency', currency: 'NZD', maximumFractionDigits: 0});
+  const usdNumber = new Intl.NumberFormat('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const rateEndpoint = 'https://api.frankfurter.dev/v2/rate/NZD/USD';
 
   function mount(app) {
     app.innerHTML = `<section class="donate-page" aria-labelledby="donate-title">
@@ -18,6 +20,7 @@
         </fieldset>
         <button class="donate-submit" type="submit" disabled>Secure checkout is being set up</button>
         <p class="donate-checkout-status" role="status">Donations will be available when secure checkout is connected.</p>
+        <p class="donate-rate-status" role="status" aria-live="polite">Loading the latest NZD to USD reference rate…</p>
       </form>
       <details class="donate-legal">
         <summary>Payment and legal information</summary>
@@ -26,6 +29,7 @@
           <p>Contributions are non-refundable except where a refund or other remedy is required by applicable law. Nothing here limits consumer rights that cannot legally be excluded. <a href="https://www.consumerprotection.govt.nz/general-help/consumer-laws/consumer-guarantees-act" target="_blank" rel="noopener noreferrer">New Zealand Consumer Guarantees Act information</a>.</p>
           <p>No charitable donation tax receipt is issued. Tax treatment depends on your circumstances and country; check with your tax authority or adviser. Inland Revenue says business donations and koha can require case-by-case tax treatment: <a href="https://www.ird.govt.nz/income-tax/income-tax-for-businesses-and-organisations/types-of-business-income/donations-and-koha-for-businesses" target="_blank" rel="noopener noreferrer">IRD guidance</a>. Payments are shown in NZD. Your payment provider may convert the amount and charge its own fees.</p>
           <p>Payments will be handled by a secure third-party checkout once connected. The checkout will show the payment provider and final amount before you confirm.</p>
+          <p>USD equivalents use the latest published NZD/USD reference rate from <a href="https://frankfurter.dev/" target="_blank" rel="noopener noreferrer">Frankfurter</a>. Your bank or card provider may apply a different rate or fees.</p>
         </div>
       </details>
       <p class="donate-back"><a href="#home">Back to KiwiNeuron</a></p>
@@ -38,8 +42,36 @@
     const submit = app.querySelector('.donate-submit');
     const amountError = app.querySelector('.donate-amount-error');
     const checkoutStatus = app.querySelector('.donate-checkout-status');
+    const rateStatus = app.querySelector('.donate-rate-status');
     let selectedAmount = null;
     let usingCustomAmount = false;
+    let usdRate = null;
+    let rateDate = null;
+
+    function buttonText(amount) {
+      const usd = usdRate === null ? 'US$—' : `US$${usdNumber.format(amount * usdRate)}`;
+      return `Continue with ${money.format(amount)} (${usd})`;
+    }
+
+    function updateSubmitText() {
+      submit.textContent = selectedAmount ? buttonText(selectedAmount) : 'Enter an amount';
+    }
+
+    async function loadRate() {
+      try {
+        const response = await fetch(rateEndpoint, {cache: 'no-store', credentials: 'omit'});
+        if (!response.ok) throw new Error('Rate unavailable');
+        const data = await response.json();
+        if (data.base !== 'NZD' || data.quote !== 'USD' || !Number.isFinite(data.rate) || data.rate <= 0 || typeof data.date !== 'string') throw new Error('Invalid rate');
+        usdRate = data.rate;
+        rateDate = data.date;
+        rateStatus.textContent = `Reference rate: 1 NZD = US$${usdNumber.format(usdRate)} · updated ${rateDate}`;
+        updateSubmitText();
+      } catch {
+        rateStatus.textContent = 'The latest USD exchange rate is temporarily unavailable.';
+        updateSubmitText();
+      }
+    }
 
     function selectAmount(amount) {
       selectedAmount = amount;
@@ -52,7 +84,7 @@
         const active = Number(button.dataset.amount) === amount;
         button.setAttribute('aria-pressed', String(active));
       }
-      submit.textContent = `Continue with ${money.format(amount)}`;
+      updateSubmitText();
     }
 
     for (const amount of presets) {
@@ -74,14 +106,14 @@
       selectedAmount = Number.isInteger(amount) && amount >= 1 && amount <= 1000 ? amount : null;
       submit.disabled = !selectedAmount;
       for (const button of choices.querySelectorAll('button')) button.setAttribute('aria-pressed', 'false');
-      submit.textContent = selectedAmount ? `Continue with ${money.format(selectedAmount)}` : 'Enter an amount';
+      updateSubmitText();
     });
     customAmount.addEventListener('input', () => {
       const amount = Number(customAmount.value);
       selectedAmount = customRadio.checked && Number.isInteger(amount) && amount >= 1 && amount <= 1000 ? amount : null;
       submit.disabled = !selectedAmount;
       amountError.textContent = customAmount.value && !selectedAmount ? 'Enter a whole NZD amount from NZ$1 to NZ$1,000.' : '';
-      submit.textContent = selectedAmount ? `Continue with ${money.format(selectedAmount)}` : 'Enter an amount';
+      updateSubmitText();
     });
     form.addEventListener('submit', event => {
       event.preventDefault();
@@ -96,6 +128,7 @@
       }
       location.assign(checkoutUrl);
     });
+    void loadRate();
   }
 
   window.kiwiDonate = {mount};
