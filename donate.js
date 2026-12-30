@@ -1,5 +1,11 @@
 (() => {
-  const paymentLinks = window.kiwiDonationPaymentLinks || {};
+  const paymentLinks = window.kiwiDonationPaymentLinks || {
+    '5': 'https://buy.stripe.com/dRmeV62FT5l2gKw4yk0gw01',
+    '10': 'https://buy.stripe.com/6oU00c6W95l22TG5Co0gw02',
+    '15': 'https://donate.stripe.com/8x2eV62FT4gY3XK9SE0gw04',
+    '20': 'https://donate.stripe.com/00w6oA3JX14MgKw8OA0gw05',
+    custom: 'https://donate.stripe.com/4gMcMY2FT7ta9i4e8U0gw00'
+  };
   const presets = [5, 10, 15, 20];
   const money = new Intl.NumberFormat('en-NZ', {style: 'currency', currency: 'NZD', maximumFractionDigits: 0});
   const usdNumber = new Intl.NumberFormat('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -123,7 +129,7 @@
       }
       const checkoutUrl = paymentLinks[usingCustomAmount ? 'custom' : String(selectedAmount)];
       if (!checkoutUrl) {
-        checkoutStatus.textContent = 'Secure checkout is not connected yet. No payment has been taken.';
+        checkoutStatus.textContent = `The NZ$${selectedAmount} checkout link is not connected yet. No payment has been taken.`;
         return;
       }
       location.assign(checkoutUrl);
