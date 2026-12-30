@@ -15,13 +15,13 @@ const trigger = document.createElement('button');
 trigger.className = 'visitor-map-trigger';
 trigger.type = 'button';
 trigger.setAttribute('aria-haspopup', 'dialog');
-trigger.innerHTML = '<span aria-hidden="true">◎</span> Kiwis are learning AI globally';
+trigger.innerHTML = '<span aria-hidden="true">◎</span> Kiwis are taking over the world!';
 const panel = document.createElement('dialog');
 panel.className = 'visitor-map';
 panel.setAttribute('aria-labelledby', 'visitor-globe-heading');
 panel.innerHTML = `
   <div class="visitor-map-title">
-    <h2 id="visitor-globe-heading">Kiwis are learning AI globally</h2>
+    <h2 id="visitor-globe-heading">Kiwis are taking over the world!</h2>
     <button type="button" class="visitor-map-tool" aria-label="Close visitor globe">×</button>
   </div>
   <p class="visitor-map-summary" role="status">Loading visitor globe…</p>
