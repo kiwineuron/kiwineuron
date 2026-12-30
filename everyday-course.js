@@ -84,9 +84,9 @@
           'Compare desk A (95 cm, NZ$120) and desk B (110 cm, NZ$170) in a table. My space is 105 cm and my budget is NZ$150. Rule out anything over either limit and flag any missing details to check.',
           [[/105\s*cm/i,'Give the maximum available width.'],[/150/i,'Give the NZ$150 budget.'],[/compar|table|side.by.side|rule out/i,'Ask for a comparison or a rule-out decision.']]],
         ['Watch ChatGPT suggest two room layouts',
-          'Ask ChatGPT to suggest two rough layouts for a 3 m by 3.5 m bedroom, with a desk near the window and a clear route from the door. Ask it to label any assumed furniture sizes.',
+          'Ask ChatGPT to suggest two layouts for an empty 3 m by 3.5 m bedroom. You want to fit a bed, a desk near the window, and a chair. Ask it to keep a clear path from the door and show each option as a simple top-down floor plan.',
           'Write a brief for a simple floor-plan sketch or a text layout. Give dimensions and the hard constraints.',
-          'Suggest two simple floor-plan layouts for a 3 m by 3.5 m bedroom. Put the desk near the window, keep the door path clear, and label any furniture dimensions you had to assume.',
+          'I have an empty 3 m by 3.5 m bedroom. I want to add a bed, a desk near the window, and a chair. Suggest two different top-down floor-plan layouts, keep a clear path from the door, and label any furniture sizes you assume.',
           [[/3\.5/i,'Use both room dimensions.'],[/window/i,'Say where the desk needs to go.'],[/door/i,'Ask it to keep the door path clear.']]],
         ['Give a garden plan room to grow',
           'Ask ChatGPT to lay out lavender and thyme in your sunny 2 m by 1 m garden bed. Use the plant-tag spacing: 50 cm for lavender and 25 cm for thyme. Ask for a simple top-down sketch.',
@@ -287,9 +287,28 @@
     return {title,scenario,goal,result,tips};
   }
 
+  function roomLayoutDiagram(layout) {
+    const empty = layout === 'empty';
+    const furniture = empty ? '' : layout === 'a'
+      ? `<g class="room-furniture"><rect x="129" y="39" width="98" height="37" rx="4"/><text x="178" y="62" text-anchor="middle">Desk</text><rect x="49" y="91" width="93" height="64" rx="7"/><text x="95" y="126" text-anchor="middle">Bed</text><circle cx="180" cy="101" r="15"/><text x="180" y="105" text-anchor="middle">Chair</text></g><path class="room-walkway" d="M88 169 L103 145 L103 88 L120 78"/>`
+      : `<g class="room-furniture"><rect x="48" y="40" width="94" height="62" rx="7"/><text x="95" y="75" text-anchor="middle">Bed</text><rect x="218" y="78" width="43" height="76" rx="4"/><text x="240" y="119" text-anchor="middle" transform="rotate(-90 240 119)">Desk</text><circle cx="194" cy="113" r="15"/><text x="194" y="117" text-anchor="middle">Chair</text></g><path class="room-walkway" d="M88 169 L105 148 L105 119 L171 119"/>`;
+    return `<svg class="room-layout-plan" viewBox="0 0 320 218" role="img" aria-label="${empty ? 'Empty bedroom floor plan with a window on the top wall and a door at the lower left' : `Bedroom floor plan, option ${layout.toUpperCase()}, showing furniture and a clear path from the door`}">
+      <rect class="room-floor" x="40" y="30" width="240" height="150" rx="2"/>
+      <path class="room-wall" d="M40 180V30H280V180M40 180H57M96 180H280"/>
+      <path class="room-window" d="M135 30H220M135 24V36M220 24V36"/>
+      <text class="room-label" x="178" y="18" text-anchor="middle">Window</text>
+      <path class="room-door" d="M57 180V141A39 39 0 0 1 96 180"/>
+      <text class="room-label" x="76" y="205" text-anchor="middle">Door</text>
+      <text class="room-label" x="160" y="201" text-anchor="middle">3.5 m</text>
+      <text class="room-label" x="20" y="105" text-anchor="middle" transform="rotate(-90 20 105)">3 m</text>
+      ${furniture}
+    </svg>`;
+  }
+
   function mount(app, chapter, index, title, trackName, onXP) {
     const {scenario,goal,result,example,criteria,tips,transcript,note,tip} = task(chapter,index,title);
     const demo = content[chapter]?.demo === index;
+    const roomLayoutDemo = chapter === 1 && index === 3;
     const id = route(chapter,index);
     const total = numberOfLessons(chapter);
     let saved = readProgress()[id] || {};
@@ -306,6 +325,7 @@
       ${note ? `<p class="muted">${note}</p>` : ''}
       </div>
       ${demo ? `<section class="card">
+        ${roomLayoutDemo ? `<div class="room-layout-start"><h2>The empty room</h2><p>A 3 m by 3.5 m bedroom, with a window on one wall and the door near the opposite corner.</p>${roomLayoutDiagram('empty')}</div>` : ''}
         <h2>Example prompt</h2><p id="discovery-example-prompt">${example}</p>
       <button type="button" id="discovery-show">See the reply · +${attemptXP} XP</button>
       </section>` : `<form class="card everyday-prompt">
@@ -319,7 +339,7 @@
       <section class="card discovery-reply" id="discovery-reply" hidden>
         <h2 id="discovery-reply-title" tabindex="-1">What this can do</h2>
         <p class="muted">Sample ChatGPT reply for this situation</p>
-        <p>${result}</p>
+        ${roomLayoutDemo ? `<p>ChatGPT suggested two ways to place the furniture while leaving a route from the door.</p><div class="room-layout-options"><article><h3>Option A · Desk by the window</h3>${roomLayoutDiagram('a')}<p>Put the desk under the window, with the bed along the opposite wall and the chair beside the desk.</p></article><article><h3>Option B · Desk on the side wall</h3>${roomLayoutDiagram('b')}<p>Put the desk against the side wall, with the bed opposite and the chair turned toward the window.</p></article></div><p class="muted">These are rough examples. Check your actual furniture sizes and walking space.</p>` : `<p>${result}</p>`}
         <div class="everyday-actions">
           <a id="everyday-next" class="course-button" href="${after.href}">${after.label}</a>
           <button type="button" id="discovery-expand" aria-expanded="false" aria-controls="discovery-refine">${demo ? 'Try your own prompt' : 'Refine your prompt'} · +${bonusXP} XP</button>
