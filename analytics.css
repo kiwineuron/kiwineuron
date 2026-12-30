@@ -1,0 +1,30 @@
+.analytics-page { max-width: 1120px; margin: 0 auto 2rem; }
+.analytics-heading, .analytics-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .6rem 1rem; }
+.analytics-heading { margin-bottom: 1.2rem; }
+.analytics-heading h1 { margin: .2rem 0; }
+.analytics-login { max-width: 34rem; background: #edf2e1; border-color: #d9e4cc; }
+.analytics-login h2, .analytics-section h2 { margin: 0 0 .45rem; font-size: 1.25rem; }
+.analytics-login label { display: block; margin: .65rem 0 .3rem; font-weight: 700; }
+.analytics-login-row { display: flex; flex-wrap: wrap; gap: .5rem; }
+.analytics-login-row input { flex: 1 1 14rem; min-width: 0; padding: .6rem .7rem; border: 1px solid #a1b5a8; border-radius: .6rem; color: inherit; background: #fff; font: inherit; }
+.analytics-login-status { min-height: 1.5em; margin: .45rem 0 0; color: #52645b; }
+.analytics-dashboard[hidden], .analytics-login[hidden] { display: none; }
+.analytics-toolbar { margin: .4rem 0 .8rem; }
+.analytics-toolbar p { margin: 0; color: #52645b; font-size: .9rem; }
+.analytics-toolbar button { padding: .4rem .7rem; font-size: .88rem; }
+.analytics-lock { margin-left: .3rem; background: #e5ebd7; color: #174c36; }
+.analytics-summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .7rem; margin-bottom: .8rem; }
+.analytics-stat { padding: .8rem 1rem; background: #edf2e1; border-color: #d9e4cc; }
+.analytics-stat p { margin: 0 0 .25rem; color: #52645b; font-size: .85rem; }
+.analytics-stat strong { font-size: 1.45rem; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.analytics-section { margin: .8rem 0; }
+.analytics-table-wrap { width: 100%; overflow-x: auto; }
+.analytics-section table { width: 100%; border-collapse: collapse; margin-top: .65rem; font-variant-numeric: tabular-nums; }
+.analytics-section th, .analytics-section td { padding: .55rem .45rem; text-align: left; border-bottom: 1px solid #e1e7da; white-space: nowrap; }
+.analytics-section th { color: #52645b; font-size: .82rem; }
+.analytics-section tbody tr:last-child td { border-bottom: 0; }
+.analytics-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.analytics-chapter-list { margin: .6rem 0 0; padding-left: 1.4rem; }
+.analytics-chapter-list li + li { margin-top: .35rem; }
+.analytics-source { margin: 1rem 0; font-size: .86rem; }
+@media (max-width: 650px) { .analytics-detail-grid { grid-template-columns: 1fr; } }

@@ -165,6 +165,10 @@
     return chapters.filter(chapter => isComplete(chapter, completed)).length;
   }
 
+  function completedChapterNumbers(completed) {
+    return chapters.flatMap((chapter, index) => isComplete(chapter, completed) ? [index + 1] : []);
+  }
+
   function nextChapterForPractice(lessonIndex) {
     const index = chapters.findIndex(chapter => chapter.practice === lessonIndex);
     return index >= 0 && index + 1 < count ? chapterHref(index + 1) : '#learn';
@@ -309,5 +313,5 @@
     </section>`;
   }
 
-  window.kiwiCourse = {overview, catalogue, chapterPage, count, progress, lessonInfo, nextChapterForPractice, rememberChapter, rememberPractice};
+  window.kiwiCourse = {overview, catalogue, chapterPage, count, progress, completedChapterNumbers, lessonInfo, nextChapterForPractice, rememberChapter, rememberPractice};
 })();
