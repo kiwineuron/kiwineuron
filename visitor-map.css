@@ -34,6 +34,11 @@
 .visitor-map::backdrop { background: #172c2542; }
 .visitor-map-title { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .visitor-map-title h2 { margin: 0; font-size: 1.28rem; }
+.visitor-map-title-actions { display: flex; flex: 0 0 auto; align-items: center; gap: .4rem; }
+.visitor-map .visitor-map-live { padding: .42rem .65rem; background: #e7eedd; color: #174c36; border: 1px solid #b6c7b4; font-size: .78rem; white-space: nowrap; }
+.visitor-map .visitor-map-live:hover { background: #d7e4cc; }
+.visitor-map .visitor-map-live-status { margin: .25rem 0 .5rem; color: #52645b; font-size: .78rem; }
+.visitor-map .visitor-map-live-status:empty { display: none; }
 .visitor-map .visitor-map-tool {
   display: inline-grid;
   place-items: center;

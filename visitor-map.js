@@ -3,7 +3,36 @@ import {createGlobeRenderer, drawGlobeScene, globeView, projectOnGlobe, radians,
 
 const endpoint = document.querySelector('meta[name="visitor-map-api"]')?.content
   || new URL('./api/weekly-visits', location.href);
+const liveEndpoint = document.querySelector('meta[name="visitor-live-api"]')?.content
+  || new URL('./api/live-now', location.href);
 const visitRecorded = fetch(endpoint, {method: 'POST', keepalive: true, credentials: 'omit'}).catch(() => {});
+const liveSessionKey = 'kiwineuron-live-session-v1';
+const liveSessionPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+function getLiveSessionId() {
+  try {
+    const saved = localStorage.getItem(liveSessionKey);
+    if (saved && liveSessionPattern.test(saved)) return saved;
+    const created = crypto.randomUUID();
+    localStorage.setItem(liveSessionKey, created);
+    return created;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+const liveSessionId = getLiveSessionId();
+function sendLiveHeartbeat() {
+  if (document.visibilityState !== 'visible') return;
+  fetch(liveEndpoint, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({sessionId: liveSessionId}),
+    keepalive: true,
+    credentials: 'omit'
+  }).catch(() => {});
+}
+sendLiveHeartbeat();
+setInterval(sendLiveHeartbeat, 30_000);
+document.addEventListener('visibilitychange', sendLiveHeartbeat);
 const format = new Intl.NumberFormat('en');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const maxZoom = 1.65;
@@ -22,8 +51,12 @@ panel.setAttribute('aria-labelledby', 'visitor-globe-heading');
 panel.innerHTML = `
   <div class="visitor-map-title">
     <h2 id="visitor-globe-heading">Kiwis are taking over the world!</h2>
-    <button type="button" class="visitor-map-tool" aria-label="Close visitor globe">×</button>
+    <div class="visitor-map-title-actions">
+      <button type="button" class="visitor-map-live" aria-label="Refresh live visitor count">👥 Live now</button>
+      <button type="button" class="visitor-map-tool" aria-label="Close visitor globe">×</button>
+    </div>
   </div>
+  <p class="visitor-map-live-status" role="status" aria-live="polite"></p>
   <p class="visitor-map-summary" role="status">Loading visitor globe…</p>
   <div class="visitor-map-frame">
     <canvas class="visitor-map-canvas" width="720" height="340" tabindex="0"
@@ -62,6 +95,8 @@ const zoomOut = $('[aria-label="Zoom out"]');
 const zoomIn = $('[aria-label="Zoom in"]');
 const intro = $('.visitor-map-intro');
 const skip = $('.visitor-map-skip');
+const liveButton = $('.visitor-map-live');
+const liveStatus = $('.visitor-map-live-status');
 const controls = $('.visitor-map-tools');
 const places = new Map();
 const view = {...globeView};
@@ -82,6 +117,25 @@ let pendingRefresh;
 let displayedWeek;
 let selectedCountry;
 let dragged = false;
+let liveCountTimer;
+
+async function refreshLiveCount() {
+  liveButton.disabled = true;
+  liveButton.textContent = '👥 Checking…';
+  try {
+    const response = await fetch(liveEndpoint, {cache: 'no-store', credentials: 'omit'});
+    if (!response.ok) throw new Error('Could not load live count');
+    const {count} = await response.json();
+    if (!Number.isSafeInteger(count) || count < 0) throw new Error('Invalid live count');
+    liveButton.textContent = `👥 ${format.format(count)} live now`;
+    liveStatus.textContent = `Counts visitors with this page open and active in the last 90 seconds.`;
+  } catch {
+    liveButton.textContent = '👥 Live now';
+    liveStatus.textContent = 'Live visitor count is unavailable right now.';
+  } finally {
+    liveButton.disabled = false;
+  }
+}
 
 function visitCount(count) {
   return `${format.format(count)} ${count === 1 ? 'visit' : 'visits'} this week`;
@@ -305,6 +359,7 @@ function refresh() {
 trigger.addEventListener('click', async () => {
   clearSelection();
   panel.showModal();
+  void refreshLiveCount();
   summary.textContent = 'Loading visitor globe…';
   try {
     globePromise ??= getGlobe().catch(error => {globePromise = undefined; throw error;});
@@ -313,10 +368,12 @@ trigger.addEventListener('click', async () => {
     draw();
     playIntro();
     clearInterval(refreshTimer);
+    clearInterval(liveCountTimer);
     refreshTimer = setInterval(() => {
       queueDraw();
       void refresh();
     }, refreshInterval);
+    liveCountTimer = setInterval(() => void refreshLiveCount(), 30_000);
   } catch {
     summary.textContent = 'The globe is unavailable right now.';
     return;
@@ -324,7 +381,12 @@ trigger.addEventListener('click', async () => {
   if (displayedWeek) renderCounts();
   void refresh();
 });
+liveButton.addEventListener('click', () => void refreshLiveCount());
 $('[aria-label="Close visitor globe"]').addEventListener('click', () => panel.close());
+panel.addEventListener('close', () => {
+  clearInterval(refreshTimer);
+  clearInterval(liveCountTimer);
+});
 skip.addEventListener('click', () => finishIntro(true));
 motion.addEventListener('change', () => {
   if (motion.matches) finishIntro(document.activeElement === skip);
