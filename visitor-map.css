@@ -58,6 +58,7 @@
 .visitor-map-canvas:focus-visible { outline: 3px solid #174c36; outline-offset: -4px; }
 .visitor-map-tools { position: absolute; right: .45rem; bottom: .45rem; display: flex; gap: .25rem; }
 .visitor-map-tools button { font-size: 1.05rem; }
+.visitor-map-zoom-label { align-self: center; padding: .2rem .4rem; border-radius: .45rem; color: white; background: #102933c9; font-size: .65rem; line-height: 1.2; white-space: nowrap; }
 .visitor-map-caption { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .25rem .8rem; margin: .35rem 0 0; font-size: .7rem; color: #52645b; }
 .visitor-map-selection { margin: .35rem 0 0; font-size: .85rem; font-weight: 650; }
 .visitor-map-countries { margin: .65rem 0; font-size: .88rem; }

@@ -1,5 +1,5 @@
 import {createKiwiIntro, kiwiIntroDuration} from './kiwi-intro.js?v=flight-1';
-import {createGlobeRenderer, drawGlobeScene, globeView, projectOnGlobe, radians, satelliteOpacity} from './learner-globe.js?v=flight-1';
+import {createGlobeRenderer, drawGlobeScene, globeView, projectOnGlobe, radians, satelliteOpacity} from './learner-globe.js?v=regional-zoom-1';
 
 const endpoint = document.querySelector('meta[name="visitor-map-api"]')?.content
   || new URL('./api/weekly-visits', location.href);
@@ -35,7 +35,8 @@ setInterval(sendLiveHeartbeat, 30_000);
 document.addEventListener('visibilitychange', sendLiveHeartbeat);
 const format = new Intl.NumberFormat('en');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const maxZoom = 1.65;
+// On this 720 px canvas, a scale near 174× covers about 200 km across.
+const maxZoom = 174;
 const maxLatitude = 86 * radians;
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 const normalizeLongitude = longitude => ((longitude + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
@@ -60,11 +61,12 @@ panel.innerHTML = `
   <p class="visitor-map-summary" role="status">Loading visitor globe…</p>
   <div class="visitor-map-frame">
     <canvas class="visitor-map-canvas" width="720" height="340" tabindex="0"
-      aria-label="Interactive globe showing current daylight, nighttime city lights and illustrated satellites that fade as you zoom in. Drag or use arrow keys to spin. Use plus or minus to zoom. Select a glowing country marker or use the country list for weekly visits."></canvas>
+      aria-label="Interactive globe showing weekly visits by country and first-level region. Drag or use arrow keys to spin, and use plus or minus to zoom down to about 200 kilometres across. Select a glowing marker or use the region list."></canvas>
     <div class="visitor-map-tools" role="group" aria-label="Globe controls">
       <button type="button" class="visitor-map-tool" aria-label="Zoom out">−</button>
       <button type="button" class="visitor-map-tool" aria-label="Zoom in">+</button>
       <button type="button" class="visitor-map-tool" aria-label="Reset globe view">↺</button>
+      <span class="visitor-map-zoom-label" aria-live="polite">World view</span>
     </div>
     <div class="visitor-map-intro" hidden>
       <canvas class="visitor-map-cinematic" width="720" height="340" aria-hidden="true"></canvas>
@@ -77,10 +79,10 @@ panel.innerHTML = `
     <span>NASA <a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/" target="_blank" rel="noopener noreferrer">Blue Marble</a> terrain and <a href="https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/" target="_blank" rel="noopener noreferrer">Black Marble</a> lights · <a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener noreferrer">Natural Earth</a></span>
   </div>
   <details class="visitor-map-countries" hidden>
-    <summary>Weekly visits by country or territory</summary>
+    <summary>Weekly visits by state, province, region, or country</summary>
     <ul></ul>
   </details>
-  <p class="visitor-map-caption">Each page load adds one visit when we can detect the country. Only country totals are stored.</p>
+  <p class="visitor-map-caption">Each page load adds one visit. Markers group visits by country and, when available, first-level state, province, or region. No precise location is stored.</p>
 `;
 document.body.append(trigger, panel);
 
@@ -98,7 +100,9 @@ const skip = $('.visitor-map-skip');
 const liveButton = $('.visitor-map-live');
 const liveStatus = $('.visitor-map-live-status');
 const controls = $('.visitor-map-tools');
+const zoomLabel = $('.visitor-map-zoom-label');
 const places = new Map();
+const regionPoints = new Map();
 const view = {...globeView};
 const pointers = new Map();
 const pulses = new Map();
@@ -107,6 +111,8 @@ const refreshInterval = 30_000;
 let globePromise;
 let renderGlobe;
 let counts = [];
+let countryRows = [];
+let regionRows = [];
 let markers = [];
 let introShown = false;
 let introFrame;
@@ -115,7 +121,7 @@ let travelFrame;
 let refreshTimer;
 let pendingRefresh;
 let displayedWeek;
-let selectedCountry;
+let selectedKey;
 let dragged = false;
 let liveCountTimer;
 
@@ -141,10 +147,10 @@ function visitCount(count) {
   return `${format.format(count)} ${count === 1 ? 'visit' : 'visits'} this week`;
 }
 
-function showCountry(country, count) {
-  selectedCountry = country;
+function showPlace(place, count) {
+  selectedKey = place.key;
   selection.hidden = false;
-  selection.textContent = `${places.get(country).name} · ${visitCount(count)}`;
+  selection.textContent = `${place.name} · ${visitCount(count)}`;
 }
 
 function draw() {
@@ -153,15 +159,18 @@ function draw() {
   const centerY = canvas.height / 2;
   const now = performance.now();
   const timestamp = Date.now();
-  drawGlobeScene(context, renderGlobe(view, timestamp), centerX, centerY, view.radius, {
-    view, timestamp, orbitalSeconds: motion.matches ? 0 : now / 1000
+  const localView = view.radius > globeView.radius * 3.2;
+  const texture = localView
+    ? renderGlobe.flyover(view, {timestamp, x: centerX, y: centerY, width: canvas.width, height: canvas.height, radius: view.radius})
+    : renderGlobe(view, timestamp);
+  drawGlobeScene(context, texture, centerX, centerY, view.radius, {
+    view, timestamp, orbitalSeconds: motion.matches ? 0 : now / 1000, framed: localView
   });
   markers = [];
-  for (const [country, time] of pulses) {
-    if (now - time >= pulseDuration) pulses.delete(country);
+  for (const [key, time] of pulses) {
+    if (now - time >= pulseDuration) pulses.delete(key);
   }
-  for (const {country, count} of counts) {
-    const place = places.get(country);
+  for (const place of counts) {
     const point = projectOnGlobe(place.longitude, place.latitude, view);
     if (point.depth <= .08) continue;
     const x = centerX + point.x * view.radius;
@@ -174,7 +183,7 @@ function draw() {
     context.globalAlpha = fade;
     context.fillStyle = glow;
     context.fillRect(x - 12, y - 12, 24, 24);
-    const pulse = pulses.get(country);
+    const pulse = pulses.get(place.key);
     if (pulse !== undefined && !motion.matches) {
       const progress = (now - pulse) / pulseDuration;
       context.globalAlpha = fade * (1 - progress);
@@ -192,12 +201,14 @@ function draw() {
     context.lineWidth = 1.2;
     context.fill();
     context.stroke();
-    markers.push({country, count, x, y, radius});
+    markers.push({...place, x, y, radius});
   }
   if (!motion.matches && !document.hidden && intro.hidden && (pulses.size || satelliteOpacity(view.radius))) queueDraw();
   context.globalAlpha = 1;
   zoomIn.disabled = view.radius >= globeView.radius * maxZoom;
   zoomOut.disabled = view.radius <= globeView.radius;
+  const widthKm = Math.round(canvas.width * 6371 / view.radius);
+  zoomLabel.textContent = widthKm <= 220 ? `About ${format.format(widthKm)} km across` : `${format.format(widthKm)} km across`;
 }
 
 function queueDraw() {
@@ -279,53 +290,103 @@ async function loadTexture(path) {
 }
 
 async function getGlobe() {
-  const [response, lights, surface, regional] = await Promise.all([
+  const [response, regionResponse, lights, surface, regional] = await Promise.all([
     fetch(new URL('./world-map.json', import.meta.url)),
+    fetch(new URL('./region-points.json?v=regional-1', import.meta.url)),
     loadTexture('./city-lights.jpg'),
     loadTexture('./earth-surface.jpg'),
     motion.matches ? null : loadTexture('./new-zealand-surface.jpg')
   ]);
-  if (!response.ok) throw new Error('Could not load the globe');
+  if (!response.ok || !regionResponse.ok) throw new Error('Could not load the globe');
   const map = await response.json();
+  const regionMap = await regionResponse.json();
   renderGlobe = createGlobeRenderer(new Path2D(map.path), lights, surface, regional);
   for (const [code, name, x, y] of map.places) {
     places.set(code, {name, longitude: (x / 2 - 180) * radians, latitude: (85 - y / 2) * radians});
   }
+  for (const [code, place] of Object.entries(regionMap)) {
+    regionPoints.set(code, {...place, longitude: place.longitude * radians, latitude: place.latitude * radians});
+  }
 }
 
-function renderCounts() {
+function buildMarkers(countryRows, regionRows) {
+  const regionVisitsByCountry = new Map();
+  for (const row of regionRows) {
+    if (!Number.isSafeInteger(row.count) || row.count <= 0 || typeof row.regionCode !== 'string') continue;
+    const countryPlace = places.get(row.country);
+    if (!countryPlace) continue;
+    const code = `${row.country}-${row.regionCode.toUpperCase()}`;
+    const point = regionPoints.get(code);
+    if (!point) continue;
+    if (!regionVisitsByCountry.has(row.country)) regionVisitsByCountry.set(row.country, []);
+    regionVisitsByCountry.get(row.country).push({
+      key: code,
+      country: row.country,
+      countryName: countryPlace.name,
+      name: `${row.regionName || point.name}, ${countryPlace.name}`,
+      longitude: point.longitude,
+      latitude: point.latitude,
+      count: row.count,
+      isRegion: true
+    });
+  }
+  const markers = [];
+  for (const row of countryRows) {
+    const countryPlace = places.get(row.country);
+    if (!countryPlace || !Number.isSafeInteger(row.count) || row.count <= 0) continue;
+    const mappedRegions = regionVisitsByCountry.get(row.country) || [];
+    markers.push(...mappedRegions);
+    const mappedCount = mappedRegions.reduce((sum, region) => sum + region.count, 0);
+    const unmappedCount = Math.max(0, row.count - mappedCount);
+    if (unmappedCount) markers.push({
+      key: row.country,
+      country: row.country,
+      countryName: countryPlace.name,
+      name: countryPlace.name,
+      longitude: countryPlace.longitude,
+      latitude: countryPlace.latitude,
+      count: unmappedCount,
+      isRegion: false
+    });
+  }
+  return markers.sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+
+function renderCounts(countryRows, regionRows) {
+  counts = buildMarkers(countryRows, regionRows);
   const list = $('ul');
   list.replaceChildren();
-  for (const {country, count} of counts) {
-    const place = places.get(country);
+  for (const place of counts) {
     const item = document.createElement('li');
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = `${place.name} · ${visitCount(count)}`;
+    button.textContent = `${place.name} · ${visitCount(place.count)}`;
     button.addEventListener('click', () => {
       finishIntro();
-      moveTo({...place, radius: globeView.radius * 1.32});
-      showCountry(country, count);
+      moveTo({...place, radius: globeView.radius * (place.isRegion ? 14 : 1.32)});
+      showPlace(place, place.count);
       canvas.focus();
     });
     item.append(button);
     list.append(item);
   }
   countryList.hidden = counts.length === 0;
-  const total = counts.reduce((sum, {count}) => sum + count, 0);
-  summary.textContent = counts.length
-    ? `${visitCount(total)} from ${counts.length} ${counts.length === 1 ? 'country or territory' : 'countries and territories'}`
+  const total = countryRows.reduce((sum, row) => sum + row.count, 0);
+  const representedCountries = countryRows.filter(row => row.count > 0).length;
+  const representedRegions = counts.filter(place => place.isRegion).length;
+  summary.textContent = representedCountries
+    ? `${visitCount(total)} from ${representedCountries} ${representedCountries === 1 ? 'country or territory' : 'countries and territories'} · ${representedRegions} ${representedRegions === 1 ? 'region' : 'regions'} mapped`
     : 'No visits recorded this week yet.';
-  if (selectedCountry) {
-    const selected = counts.find(row => row.country === selectedCountry);
-    if (selected) showCountry(selectedCountry, selected.count);
+  if (selectedKey) {
+    const selected = counts.find(place => place.key === selectedKey);
+    if (selected) showPlace(selected, selected.count);
     else clearSelection();
   }
   queueDraw();
 }
 
 function clearSelection() {
-  selectedCountry = undefined;
+  selectedKey = undefined;
   selection.hidden = true;
   selection.textContent = '';
 }
@@ -335,19 +396,24 @@ function refresh() {
     await visitRecorded;
     const response = await fetch(endpoint, {cache: 'no-store', credentials: 'omit'});
     if (!response.ok) throw new Error('Could not load weekly visits');
-    const {weekOf, countries} = await response.json();
-    const nextCounts = countries.filter(row => places.has(row.country) && Number.isSafeInteger(row.count) && row.count > 0);
+    const data = await response.json();
+    const {weekOf} = data;
+    const nextCountryRows = Array.isArray(data.countries) ? data.countries : [];
+    const nextRegionRows = Array.isArray(data.regions) ? data.regions : [];
+    const nextCounts = buildMarkers(nextCountryRows, nextRegionRows);
     if (displayedWeek === weekOf && !motion.matches) {
-      const previous = new Map(counts.map(({country, count}) => [country, count]));
-      for (const {country, count} of nextCounts) {
-        if (count > (previous.get(country) || 0)) pulses.set(country, performance.now());
+      const previous = new Map(counts.map(({key, count}) => [key, count]));
+      for (const {key, count} of nextCounts) {
+        if (count > (previous.get(key) || 0)) pulses.set(key, performance.now());
       }
     } else {
       pulses.clear();
     }
     displayedWeek = weekOf;
     counts = nextCounts;
-    if (panel.open) renderCounts();
+    countryRows = nextCountryRows;
+    regionRows = nextRegionRows;
+    if (panel.open) renderCounts(countryRows, regionRows);
   })().catch(() => {
     if (panel.open && !displayedWeek) summary.textContent = 'Weekly visits are unavailable right now.';
   }).finally(() => {
@@ -378,7 +444,7 @@ trigger.addEventListener('click', async () => {
     summary.textContent = 'The globe is unavailable right now.';
     return;
   }
-  if (displayedWeek) renderCounts();
+  if (displayedWeek) renderCounts(countryRows, regionRows);
   void refresh();
 });
 liveButton.addEventListener('click', () => void refreshLiveCount());
@@ -480,7 +546,7 @@ canvas.addEventListener('pointerup', event => {
       distance = gap;
     }
   }
-  if (nearest) showCountry(nearest.country, nearest.count);
+  if (nearest) showPlace(nearest, nearest.count);
   else clearSelection();
 });
 canvas.addEventListener('lostpointercapture', event => pointers.delete(event.pointerId));

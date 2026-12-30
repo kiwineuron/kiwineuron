@@ -235,15 +235,16 @@ function drawBackdrop(context, x, y, radius, view) {
   const cosLon = Math.cos(view.longitude);
   const sinLat = Math.sin(view.latitude);
   const cosLat = Math.cos(view.latitude);
+  const starVisibility = 1 - smoothstep(globeView.radius * 1.18, globeView.radius * 2.2, radius);
   context.save();
-  for (const star of stars) {
+  if (starVisibility > 0) for (const star of stars) {
     const radial = star.x * cosLon + star.y * sinLon;
     const depth = radial * cosLat + star.z * sinLat;
     if (depth <= 0) continue;
     const starX = width / 2 + (star.y * cosLon - star.x * sinLon) * width * .63 / depth;
     const starY = height / 2 + (radial * sinLat - star.z * cosLat) * height * .98 / depth;
     if (starX < -4 || starX > width + 4 || starY < -4 || starY > height + 4) continue;
-    context.globalAlpha = star.light;
+    context.globalAlpha = star.light * starVisibility;
     context.fillStyle = star.size > 2 ? '#fff5db' : '#d1e4fc';
     context.beginPath();
     context.arc(starX, starY, star.size * .56, 0, TAU);
