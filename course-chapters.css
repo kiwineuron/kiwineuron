@@ -215,3 +215,18 @@
 .room-layout-options h3 { margin: .1rem 0; color: #244a34; font-size: 1.05rem; }
 .room-layout-options p { margin: .25rem 0 .1rem; }
 @media (max-width: 600px) { .room-layout-options { grid-template-columns: 1fr; } }
+
+.course-support-backdrop { position: fixed; z-index: 1200; inset: 0; display: grid; place-items: center; padding: 1rem; background: rgb(18 34 26 / .68); }
+.course-support-dialog { position: relative; width: min(100%, 560px); max-height: min(90vh, 760px); overflow: auto; padding: clamp(1.5rem, 5vw, 2.5rem); border: 1px solid #d8e4cf; border-radius: 1.35rem; background: #fffefb; color: #172c25; box-shadow: 0 1.5rem 4rem rgb(0 0 0 / .28); }
+.course-support-dialog h2 { max-width: 12ch; margin: .25rem 3rem .75rem 0; font-size: clamp(2rem, 7vw, 3rem); line-height: 1.05; letter-spacing: -.04em; }
+.course-support-dialog > p:not(.eyebrow) { max-width: 48ch; color: #40584a; font-size: 1.05rem; }
+.course-support-close { position: absolute; top: .7rem; right: .7rem; display: grid; place-items: center; width: 3rem; height: 3rem; padding: 0 0 .2rem; border: 2px solid #31583e; border-radius: 50%; background: #fff; color: #153a28; font-size: 2.5rem; font-weight: 500; line-height: 1; }
+.course-support-close:hover { background: #eaf1e5; }
+.course-support-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; margin-top: 1.4rem; }
+.course-support-donate, .course-support-continue { display: inline-flex; justify-content: center; align-items: center; min-height: 3rem; padding: .7rem 1rem; border: 2px solid #174c36; border-radius: .8rem; font: inherit; font-weight: 700; text-decoration: none; }
+.course-support-donate { background: #174c36; color: #fff; }
+.course-support-donate:hover { background: #286b4b; }
+.course-support-continue { background: #fff; color: #174c36; }
+.course-support-continue:hover { background: #eaf1e5; }
+.course-support-dialog :focus-visible { outline: 3px solid #7ca552; outline-offset: 3px; }
+@media (max-width: 480px) { .course-support-actions > * { width: 100%; } }
