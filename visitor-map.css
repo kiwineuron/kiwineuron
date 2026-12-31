@@ -35,8 +35,16 @@
 .visitor-map-title { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .visitor-map-title h2 { margin: 0; font-size: 1.28rem; }
 .visitor-map-title-actions { display: flex; flex: 0 0 auto; align-items: center; gap: .4rem; }
+.visitor-map-live-wrap { position: relative; }
 .visitor-map .visitor-map-live { padding: .42rem .65rem; background: #e7eedd; color: #174c36; border: 1px solid #b6c7b4; font-size: .78rem; white-space: nowrap; }
 .visitor-map .visitor-map-live:hover { background: #d7e4cc; }
+.visitor-map-live-details { position: absolute; z-index: 10; top: calc(100% + .5rem); right: 0; display: none; width: min(19rem, calc(100vw - 3.5rem)); max-height: 15rem; overflow: auto; padding: .7rem .8rem; border: 1px solid #b6c7b4; border-radius: .75rem; background: #fbfaf4; color: #172c25; box-shadow: 0 8px 24px #172c2530; font-size: .78rem; }
+.visitor-map-live-wrap:hover .visitor-map-live-details, .visitor-map-live-wrap:focus-within .visitor-map-live-details { display: grid; gap: .3rem; }
+.visitor-map-live-details ul { list-style: none; margin: 0; padding: 0; }
+.visitor-map-live-details li { padding: .12rem 0; }
+.visitor-map-live-details li + li { border-top: 1px solid #e1e4d9; }
+.visitor-map-live-locations { color: #40584a; }
+.visitor-map-live-locations:empty::before { content: 'No location details are available right now.'; }
 .visitor-map .visitor-map-live-status { margin: .25rem 0 .5rem; color: #52645b; font-size: .78rem; }
 .visitor-map .visitor-map-live-status:empty { display: none; }
 .visitor-map .visitor-map-tool {

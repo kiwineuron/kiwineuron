@@ -53,7 +53,13 @@ panel.innerHTML = `
   <div class="visitor-map-title">
     <h2 id="visitor-globe-heading">Kiwis are taking over the world!</h2>
     <div class="visitor-map-title-actions">
-      <button type="button" class="visitor-map-live" aria-label="Refresh live visitor count">👥 Live now</button>
+      <div class="visitor-map-live-wrap">
+        <button type="button" class="visitor-map-live" aria-label="Refresh live visitor count and show where visitors are connecting from" aria-describedby="visitor-map-live-details" aria-expanded="false">👥 Live now</button>
+        <div class="visitor-map-live-details" id="visitor-map-live-details" role="tooltip" aria-live="polite">
+          <strong>Live visitors by location</strong>
+          <span class="visitor-map-live-locations">Loading locations…</span>
+        </div>
+      </div>
       <button type="button" class="visitor-map-tool" aria-label="Close visitor globe">×</button>
     </div>
   </div>
@@ -82,7 +88,7 @@ panel.innerHTML = `
     <summary>Weekly visits by state, province, region, or country</summary>
     <ul></ul>
   </details>
-  <p class="visitor-map-caption">Each page load adds one visit. Markers group visits by country and, when available, first-level state, province, or region. No precise location is stored.</p>
+  <p class="visitor-map-caption">Each page load adds one visit. Markers group visits by country and, when available, first-level state, province, or region. Live locations are approximate and no precise location is stored.</p>
 `;
 document.body.append(trigger, panel);
 
@@ -99,6 +105,8 @@ const intro = $('.visitor-map-intro');
 const skip = $('.visitor-map-skip');
 const liveButton = $('.visitor-map-live');
 const liveStatus = $('.visitor-map-live-status');
+const liveLocations = $('.visitor-map-live-locations');
+const liveLocationNames = new Intl.DisplayNames(['en'], {type: 'region'});
 const controls = $('.visitor-map-tools');
 const zoomLabel = $('.visitor-map-zoom-label');
 const places = new Map();
@@ -131,13 +139,31 @@ async function refreshLiveCount() {
   try {
     const response = await fetch(liveEndpoint, {cache: 'no-store', credentials: 'omit'});
     if (!response.ok) throw new Error('Could not load live count');
-    const {count} = await response.json();
+    const {count, locations = []} = await response.json();
     if (!Number.isSafeInteger(count) || count < 0) throw new Error('Invalid live count');
     liveButton.textContent = `👥 ${format.format(count)} live now`;
-    liveStatus.textContent = `Counts visitors with this page open and active in the last 90 seconds.`;
+    liveStatus.textContent = `Counts visitors with this page open and active in the last 90 seconds. Locations are approximate.`;
+    liveLocations.replaceChildren();
+    if (!Array.isArray(locations) || locations.length === 0) {
+      liveLocations.textContent = 'No location details are available right now.';
+    } else {
+      const list = document.createElement('ul');
+      for (const place of locations) {
+        if (typeof place?.country !== 'string' || !/^[A-Z]{2}$/.test(place.country) || !Number.isSafeInteger(place.count) || place.count < 1) continue;
+        const item = document.createElement('li');
+        const country = liveLocationNames.of(place.country) || place.country;
+        const location = typeof place.regionName === 'string' && place.regionName
+          ? `${place.regionName}, ${country}` : country;
+        item.textContent = `${location} · ${format.format(place.count)} ${place.count === 1 ? 'visitor' : 'visitors'}`;
+        list.append(item);
+      }
+      liveLocations.append(list);
+      if (!list.childElementCount) liveLocations.textContent = 'No location details are available right now.';
+    }
   } catch {
     liveButton.textContent = '👥 Live now';
     liveStatus.textContent = 'Live visitor count is unavailable right now.';
+    liveLocations.textContent = 'Live locations are unavailable right now.';
   } finally {
     liveButton.disabled = false;
   }
@@ -449,6 +475,10 @@ trigger.addEventListener('click', async () => {
   void refresh();
 });
 liveButton.addEventListener('click', () => void refreshLiveCount());
+liveButton.addEventListener('pointerenter', () => { liveButton.setAttribute('aria-expanded', 'true'); });
+liveButton.addEventListener('pointerleave', () => { liveButton.setAttribute('aria-expanded', 'false'); });
+liveButton.addEventListener('focus', () => { liveButton.setAttribute('aria-expanded', 'true'); });
+liveButton.addEventListener('blur', () => { liveButton.setAttribute('aria-expanded', 'false'); });
 $('[aria-label="Close visitor globe"]').addEventListener('click', () => panel.close());
 panel.addEventListener('close', () => {
   clearInterval(refreshTimer);
