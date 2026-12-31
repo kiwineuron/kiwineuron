@@ -5,10 +5,7 @@ header > nav { flex-wrap: wrap; }
 .leaderboard-profile { background: #edf2e1; border-color: #d9e4cc; margin-bottom: 1rem; }
 .leaderboard h2 { margin: 0; font-size: 1.35rem; }
 .leaderboard-your-score { margin: .35rem 0 .85rem; }
-.leaderboard-join label { display: block; font-weight: 650; margin-bottom: .3rem; }
-.leaderboard-form-row { display: flex; flex-wrap: wrap; gap: .45rem; }
-.leaderboard-form-row input { flex: 1 1 11rem; width: 100%; min-width: 0; border: 1px solid #94a992; border-radius: .6rem; padding: .5rem .65rem; font: inherit; }
-.leaderboard-join p, .leaderboard-member p { color: #52645b; font-size: .9rem; margin: .45rem 0 0; }
+.leaderboard-auto-note, .leaderboard-member p { color: #52645b; font-size: .9rem; margin: .45rem 0 0; }
 .leaderboard-profile-status { margin: .6rem 0 0; }
 .leaderboard-profile-status:empty, .leaderboard-results-status:empty { display: none; }
 .leaderboard-results-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
@@ -22,3 +19,15 @@ header > nav { flex-wrap: wrap; }
 .leaderboard-results th { color: #50635a; font-size: .85rem; }
 .leaderboard-results tbody tr:last-child td { border-bottom: 0; }
 .leaderboard-you td { background: #eef5e3; font-weight: 650; }
+.leaderboard-onboarding-backdrop { position: fixed; z-index: 1000; inset: 0; display: grid; place-items: center; padding: 1rem; background: rgb(14 28 22 / .72); }
+.leaderboard-onboarding { width: min(100%, 520px); padding: clamp(1.25rem, 5vw, 2rem); border: 1px solid #d9e4cc; border-radius: 1.25rem; background: #fff; box-shadow: 0 1.5rem 4rem rgb(0 0 0 / .24); }
+.leaderboard-onboarding h1 { margin: .3rem 0 .75rem; font-size: clamp(1.8rem, 7vw, 2.5rem); line-height: 1.1; letter-spacing: -.04em; }
+.leaderboard-onboarding > p:not(.eyebrow) { color: #52645b; }
+.leaderboard-onboarding-form { display: grid; gap: .55rem; margin-top: 1.2rem; }
+.leaderboard-onboarding-form label { font-weight: 700; }
+.leaderboard-onboarding-form input { width: 100%; min-width: 0; padding: .7rem .75rem; border: 1px solid #94a992; border-radius: .6rem; color: inherit; background: #fff; font: inherit; }
+.leaderboard-onboarding-form input:focus-visible { outline: 3px solid #83ad51; outline-offset: 2px; }
+.leaderboard-onboarding-form #leaderboard-onboarding-help { margin: 0; color: #52645b; font-size: .88rem; }
+.leaderboard-onboarding-status { min-height: 1.5em; margin: .2rem 0; color: #8b2e25; }
+.leaderboard-onboarding-form button { width: 100%; }
+@media (prefers-reduced-motion: reduce) { .leaderboard-onboarding-backdrop { scroll-behavior: auto; } }

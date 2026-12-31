@@ -4,6 +4,7 @@
   const storageKey = 'kiwineuron-leaderboard-v1';
   const number = new Intl.NumberFormat();
   const usernamePattern = /^[A-Za-z0-9][A-Za-z0-9_-]{2,19}$/;
+  let onboardingNode = null;
 
   function getProfile() {
     try {
@@ -14,8 +15,13 @@
   }
 
   function saveProfile(profile) {
-    if (profile) localStorage.setItem(storageKey, JSON.stringify(profile));
-    else localStorage.removeItem(storageKey);
+    try {
+      if (profile) localStorage.setItem(storageKey, JSON.stringify(profile));
+      else localStorage.removeItem(storageKey);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   async function request(payload) {
@@ -39,6 +45,71 @@
       lessons: completedLessons(progress.legacy),
       practice: progress.practice
     };
+  }
+
+  function requireProfile(getProgress, app) {
+    if (getProfile()?.username || onboardingNode) return;
+    const overlay = document.createElement('div');
+    overlay.className = 'leaderboard-onboarding-backdrop';
+    overlay.innerHTML = `<section class="leaderboard-onboarding" role="dialog" aria-modal="true" aria-labelledby="leaderboard-onboarding-title" aria-describedby="leaderboard-onboarding-copy">
+      <p class="eyebrow">ONE QUICK SETUP</p>
+      <h1 id="leaderboard-onboarding-title">Choose your leaderboard name</h1>
+      <p id="leaderboard-onboarding-copy">Your nickname and XP will appear publicly on KiwiNeuron’s global leaderboard. Use a nickname you’re happy to share, not your full name.</p>
+      <form class="leaderboard-onboarding-form">
+        <label for="leaderboard-onboarding-name">Public nickname</label>
+        <input id="leaderboard-onboarding-name" name="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9][A-Za-z0-9_-]{2,19}" required autocomplete="nickname" spellcheck="false" aria-describedby="leaderboard-onboarding-help">
+        <p id="leaderboard-onboarding-help">3–20 letters, numbers, hyphens or underscores. Start with a letter or number.</p>
+        <p class="leaderboard-onboarding-status" role="status" aria-live="polite"></p>
+        <button type="submit">Continue to KiwiNeuron</button>
+      </form>
+    </section>`;
+    onboardingNode = overlay;
+    document.body.append(overlay);
+    app.inert = true;
+    const header = document.querySelector('body > header');
+    if (header) header.inert = true;
+    const form = overlay.querySelector('form');
+    const input = overlay.querySelector('input');
+    const status = overlay.querySelector('.leaderboard-onboarding-status');
+    input.focus();
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      const username = input.value.trim();
+      if (!usernamePattern.test(username)) {
+        status.textContent = 'Use 3–20 letters, numbers, hyphens or underscores, starting with a letter or number.';
+        input.focus();
+        return;
+      }
+      const button = form.querySelector('button[type="submit"]');
+      button.disabled = true;
+      status.textContent = 'Adding your nickname…';
+      const token = getProfile()?.token || crypto.randomUUID();
+      if (!saveProfile({token})) {
+        status.textContent = 'Allow website storage in this browser to save your leaderboard entry.';
+        button.disabled = false;
+        return;
+      }
+      try {
+        const {mine} = await request({action: 'join', token, username, ...scorePayload(getProgress())});
+        if (!saveProfile({token, username: mine.username})) {
+          status.textContent = 'Your entry was created, but this browser could not save it. Allow website storage, then reload and choose the same nickname.';
+          button.disabled = false;
+          return;
+        }
+        app.inert = false;
+        if (header) header.inert = false;
+        overlay.remove();
+        onboardingNode = null;
+        void sync(getProgress()).catch(() => {});
+      } catch (error) {
+        status.textContent = error.status === 409 ? error.message : 'Couldn’t save your nickname. Check your connection and try again.';
+        button.disabled = false;
+        input.focus();
+      }
+    });
+    overlay.addEventListener('keydown', event => {
+      if (event.key === 'Escape') event.preventDefault();
+    });
   }
 
   async function sync(progress) {
@@ -67,16 +138,9 @@
           <h2 id="leaderboard-profile-title">Your ranking</h2>
           <p class="leaderboard-your-score"></p>
         </div>
-        <form class="leaderboard-join">
-          <label for="leaderboard-username">Public username</label>
-          <div class="leaderboard-form-row">
-            <input id="leaderboard-username" minlength="3" maxlength="20" required autocomplete="off" spellcheck="false" aria-describedby="leaderboard-username-help">
-            <button type="submit">Join leaderboard</button>
-          </div>
-          <p id="leaderboard-username-help">Use 3–20 letters, numbers, hyphens or underscores. Pick a nickname you’re happy to share publicly.</p>
-        </form>
+        <p class="leaderboard-auto-note">Learners are added automatically when they first open KiwiNeuron.</p>
         <div class="leaderboard-member" hidden>
-          <p>Your entry is linked to this browser. You can remove it at any time.</p>
+          <p>Your public nickname is linked to this browser.</p>
           <button type="button" class="leaderboard-leave">Leave leaderboard</button>
         </div>
         <p class="leaderboard-profile-status" role="status"></p>
@@ -95,8 +159,6 @@
     </section>`;
     const page = app.querySelector('.leaderboard');
     const $ = selector => page.querySelector(selector);
-    const form = $('.leaderboard-join');
-    const input = $('#leaderboard-username');
     const member = $('.leaderboard-member');
     const score = $('.leaderboard-your-score');
     const status = $('.leaderboard-profile-status');
@@ -109,7 +171,6 @@
 
     function renderProfile(mine) {
       currentUser = mine?.username || getProfile()?.username;
-      form.hidden = Boolean(currentUser);
       member.hidden = !currentUser;
       if (mine) {
         const rank = mine.rank === null ? 'Finish a lesson to earn a rank.' : `Rank #${number.format(mine.rank)}.`;
@@ -119,7 +180,7 @@
       } else {
         const localXP = number.format(getProgress().xp);
         score.textContent = currentUser ? `${currentUser} · ${localXP} XP on this device`
-          : `${localXP} XP on this device. Join to put your score on the leaderboard.`;
+          : `${localXP} XP on this device. Choose your public nickname when KiwiNeuron prompts you.`;
       }
     }
 
@@ -158,32 +219,6 @@
       }
     }
 
-    form.addEventListener('submit', async event => {
-      event.preventDefault();
-      const username = input.value.trim();
-      if (!usernamePattern.test(username)) {
-        status.textContent = 'Use 3–20 letters, numbers, hyphens or underscores, starting with a letter or number.';
-        return;
-      }
-      const button = form.querySelector('button[type="submit"]');
-      button.disabled = true;
-      status.textContent = '';
-      try {
-        const token = getProfile()?.token || crypto.randomUUID();
-        saveProfile({token});
-        const {mine} = await request({action: 'join', token, username, ...scorePayload(getProgress())});
-        saveProfile({token, username: mine.username});
-        renderProfile(mine);
-        status.textContent = 'You’ve joined the global leaderboard.';
-        await load(false);
-      } catch (error) {
-        status.textContent = error.status === 409 ? error.message
-          : 'Couldn’t join the leaderboard. Check that this browser allows website storage, then try again.';
-      } finally {
-        button.disabled = false;
-      }
-    });
-
     leave.addEventListener('click', async () => {
       if (!confirm('Remove your public username and score from the leaderboard? Your lesson progress stays on this device.')) return;
       const profile = getProfile();
@@ -193,8 +228,6 @@
         await request({action: 'leave', token: profile.token});
         saveProfile(null);
         renderProfile(null);
-        input.value = '';
-        input.focus();
         status.textContent = 'Your entry was removed.';
         await load(false);
       } catch {
@@ -209,5 +242,5 @@
     void load();
   }
 
-  window.kiwiLeaderboard = {mount, sync};
+  window.kiwiLeaderboard = {mount, sync, requireProfile};
 })();
