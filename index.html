@@ -725,6 +725,16 @@ function syncXP() {
   window.kiwiLeaderboard?.sync(currentXP()).catch(() => {});
   trackAnalytics();
 }
+function resetProgressOnThisBrowser() {
+  const keys = [];
+  for (let index = 0; index < localStorage.length; index++) {
+    const key = localStorage.key(index);
+    if (key && (key === 'kiwi-progress' || key === 'kiwineuron-everyday-practice-v1' || key === 'kiwineuron-chatgpt-lab-v2' || key.startsWith('kiwineuron-track-place-') || key.startsWith('kiwineuron-practice-draft-'))) keys.push(key);
+  }
+  keys.forEach(key => localStorage.removeItem(key));
+  location.hash = '#home';
+  location.reload();
+}
 function completeLesson(n) {
   if (!done.includes(n) && !window.kiwiEveryday) {
     done.push(n);
@@ -777,7 +787,11 @@ app.addEventListener('click',event=>{
   event.preventDefault();
   showCourseSupportPopup(explore?'#learn':trigger.getAttribute('href'),trigger);
 });
-function render(){document.querySelector('#xp').textContent=currentXP().xp+' XP';let route=location.hash.slice(1)||'home';window.kiwiLeaderboard?.requireProfile(currentXP,app);trackAnalytics(route);
+function render(){document.querySelector('#xp').textContent=currentXP().xp+' XP';let route=location.hash.slice(1)||'home';if(route!=='dev')window.kiwiLeaderboard?.requireProfile(currentXP,app);trackAnalytics(route);
+if(route==='dev'){
+  app.innerHTML='<section class="card"><p class="eyebrow">BROWSER TOOLS</p><h1 style="font-size:42px">Reset your progress</h1><p>This clears your lessons and XP in this browser. Your leaderboard nickname stays, and other people’s progress is not affected.</p><button type="button" onclick="resetProgressOnThisBrowser()">Reset my progress and XP</button><p class="muted">After resetting, you’ll return to the home page with a fresh start.</p></section>';
+  return;
+}
 if (route === 'kiwi-shop') {
   if (KIWI_SHOP_ENABLED) {
     mountKiwiShop();
