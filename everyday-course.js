@@ -419,7 +419,10 @@
       const missing=result.missing.length
         ? '<h3>Details to add</h3><ul class="answer-missing">'+result.missing.map(({description})=>'<li><strong>'+escapeHTML(description)+'</strong><span>Without this detail, ChatGPT may give a less useful or less relevant answer.</span></li>').join('')+'</ul>'
         : '<p class="answer-all-correct">You included all the details this lesson was looking for.</p>';
-      answerReview.innerHTML='<h2>'+heading+' · '+result.score+'/10</h2><p class="answer-review-key"><span class="answer-key-correct">Green</span> marks details your answer included. <span class="answer-key-missing">Red</span> lists details to add.</p><p class="answer-review-text">'+(marked||'<span class="muted">No answer text to review.</span>')+'</p>'+missing+'<p class="answer-improve"><strong>For a more useful response</strong> Include the relevant context, constraints, and what you want ChatGPT to give you. A few specific details help it tailor the answer to you.</p>';
+      const improvement=result.missing.length
+        ? '<p class="answer-improve"><strong>For a more useful response</strong> Include the relevant context, constraints, and what you want ChatGPT to give you. A few specific details help it tailor the answer to you.</p>'
+        : '';
+      answerReview.innerHTML='<h2>'+heading+' · '+result.score+'/10</h2><p class="answer-review-key"><span class="answer-key-correct">Green</span> marks details your answer included. <span class="answer-key-missing">Red</span> lists details to add.</p><p class="answer-review-text">'+(marked||'<span class="muted">No answer text to review.</span>')+'</p>'+missing+improvement;
       answerReview.hidden=false;
     };
 
