@@ -381,6 +381,7 @@
     const showReward = () => {
       reply.hidden = !tried(saved);
       if (show) show.hidden = tried(saved);
+      if (expand && !demo) expand.hidden = !(Number.isFinite(saved.score) && saved.score < 10);
       if (saved.refined) expand.textContent = demo ? 'Review your prompt · bonus earned' : 'Review your revision · bonus earned';
       setCount();
     };
