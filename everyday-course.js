@@ -409,7 +409,12 @@
     };
     const escapeHTML = text => text.replace(/[&<>"']/g,character=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
     const showAnswerReview = (draft,result,heading='How your answer matched the lesson') => {
-      const ranges = result.matched.map(({match})=>[match.index,match.index+match[0].length]).sort((a,b)=>a[0]-b[0]);
+      const ranges = result.matched.map(({match})=>{
+        let start=match.index,end=start+match[0].length;
+        start-=draft.slice(0,start).match(/[\p{L}\p{N}_]+$/u)?.[0].length||0;
+        end+=draft.slice(end).match(/^[\p{L}\p{N}_]+/u)?.[0].length||0;
+        return [start,end];
+      }).sort((a,b)=>a[0]-b[0]);
       let marked='',cursor=0;
       for(const [start,end] of ranges){
         if(start<cursor) continue;
