@@ -183,6 +183,10 @@
 
 .discovery-reply { background: #f1f6eb; border-color: #d6e5cd; }
 .discovery-reply [hidden], .everyday-activity [hidden] { display: none; }
+.discovery-reply-content > p { margin: 0; }
+.discovery-example-image { margin: 1rem 0 .2rem; }
+.discovery-example-image img { display: block; width: min(100%, 42rem); height: auto; border: 1px solid #d6e5cd; border-radius: .85rem; box-shadow: 0 5px 18px #263d2018; }
+.discovery-example-image figcaption { margin-top: .35rem; color: #52645b; font-size: .82rem; }
 .discovery-refine h2 { margin-bottom: .6rem; }
 .discovery-refine form { margin-top: .8rem; }
 .discovery-refine label { display: block; font-weight: 700; }
