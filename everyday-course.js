@@ -305,10 +305,28 @@
     </svg>`;
   }
 
+  function gardenPlanDiagram() {
+    const lavender = [90,170,250,330].map(x => `<g class="garden-lavender"><path d="M${x} 95v13"/><circle cx="${x}" cy="84" r="5"/><circle cx="${x-7}" cy="89" r="5"/><circle cx="${x+7}" cy="89" r="5"/><circle cx="${x-5}" cy="97" r="5"/><circle cx="${x+5}" cy="97" r="5"/></g>`).join('');
+    const thyme = [70,110,150,190,230,270,310,350].map(x => `<g class="garden-thyme"><path d="M${x} 173v12"/><ellipse cx="${x-5}" cy="174" rx="5" ry="3"/><ellipse cx="${x+5}" cy="180" rx="5" ry="3"/><ellipse cx="${x-5}" cy="185" rx="5" ry="3"/></g>`).join('');
+    return `<figure class="garden-plan-figure"><svg class="garden-plan" viewBox="0 0 420 250" role="img" aria-label="Top-down sketch of a 2 metre by 1 metre garden bed. Four lavender plants are in a row along the back long edge, spaced 50 centimetres apart. Eight thyme plants are in a front row, spaced 25 centimetres apart.">
+      <text class="garden-dimension" x="210" y="20" text-anchor="middle">2 m</text>
+      <path class="garden-measure" d="M50 29h320m0-4v8m-320-4v8"/>
+      <text class="garden-dimension" x="20" y="125" text-anchor="middle" transform="rotate(-90 20 125)">1 m</text>
+      <path class="garden-measure" d="M34 45v160m-4 0h8m-4-160h8"/>
+      <rect class="garden-soil" x="50" y="45" width="320" height="160" rx="7"/>
+      <text class="garden-row-label" x="210" y="65" text-anchor="middle">Lavender · 50 cm between plants</text>
+      ${lavender}
+      <text class="garden-row-label" x="210" y="145" text-anchor="middle">Thyme · 25 cm between plants</text>
+      ${thyme}
+      <text class="garden-edge-label" x="210" y="224" text-anchor="middle">Top-down · sunny garden bed</text>
+    </svg></figure>`;
+  }
+
   function mount(app, chapter, index, title, trackName, onXP) {
     const {scenario,goal,result,example,criteria,tips,transcript,note,tip} = task(chapter,index,title);
     const demo = content[chapter]?.demo === index;
     const roomLayoutDemo = chapter === 1 && index === 3;
+    const gardenPlanReply = chapter === 1 && index === 4;
     const id = route(chapter,index);
     const total = numberOfLessons(chapter);
     let saved = readProgress()[id] || {};
@@ -339,7 +357,7 @@
       <section class="card discovery-reply" id="discovery-reply" hidden>
         <h2 id="discovery-reply-title" tabindex="-1">What this can do</h2>
         <p class="muted">Sample ChatGPT reply for this situation</p>
-        ${roomLayoutDemo ? `<p>Both layouts keep a clear route from the door. Each bedside table is fully shown and labeled, and sits alongside the bed’s long edge near a wall.</p><div class="room-layout-options"><article><h3>Option A · Desk on the right</h3>${roomLayoutDiagram('a')}<p>The bedside table is between the left wall and the bed’s long edge. The desk is on the right side, with its chair centered just below it.</p></article><article><h3>Option B · Bed on the right</h3>${roomLayoutDiagram('b')}<p>The bedside table sits at the bed’s top-left corner along its side. The desk is turned 90° on the left wall, with its chair centered below; the dresser is also turned 90°, and the blue bean bag sits at the bottom right.</p></article></div><p class="muted">Furniture is drawn to scale: bed 2 × 1.5 m; desk 1 × 0.6 m; chair 0.5 × 0.5 m; bedside table 0.45 × 0.4 m; dresser 0.9 × 0.45 m; bean bag 0.8 × 0.8 m. The dashed line marks the walking route. Check your own room and furniture measurements before arranging them.</p>` : `<div class="discovery-reply-content">${result}</div>`}
+        ${roomLayoutDemo ? `<p>Both layouts keep a clear route from the door. Each bedside table is fully shown and labeled, and sits alongside the bed’s long edge near a wall.</p><div class="room-layout-options"><article><h3>Option A · Desk on the right</h3>${roomLayoutDiagram('a')}<p>The bedside table is between the left wall and the bed’s long edge. The desk is on the right side, with its chair centered just below it.</p></article><article><h3>Option B · Bed on the right</h3>${roomLayoutDiagram('b')}<p>The bedside table sits at the bed’s top-left corner along its side. The desk is turned 90° on the left wall, with its chair centered below; the dresser is also turned 90°, and the blue bean bag sits at the bottom right.</p></article></div><p class="muted">Furniture is drawn to scale: bed 2 × 1.5 m; desk 1 × 0.6 m; chair 0.5 × 0.5 m; bedside table 0.45 × 0.4 m; dresser 0.9 × 0.45 m; bean bag 0.8 × 0.8 m. Check your own room and furniture measurements before arranging them.</p>` : gardenPlanReply ? gardenPlanDiagram() : `<div class="discovery-reply-content">${result}</div>`}
         <div class="everyday-actions">
           <a id="everyday-next" class="course-button" href="${after.href}">${after.label}</a>
           <button type="button" id="discovery-expand" aria-expanded="false" aria-controls="discovery-refine">${demo ? 'Try your own prompt' : 'Refine your prompt'} · +${bonusXP} XP</button>

@@ -17,7 +17,7 @@
       'You would save NZ$16 each week. Across four weeks, NZ$16 per week × 4 weeks = NZ$64 total savings.',
       'Desk A is 90 cm by 45 cm, costs NZ$120 and has no drawers; it leaves 15 cm of width and depth clearance. Desk B is 100 cm by 55 cm, costs NZ$145 and has two drawers; it leaves 5 cm in each direction. A is more compact, while B offers more workspace and storage. Measure chair and legroom, check the drawers can open, and confirm delivery costs before choosing.',
       'Both floor plans use a realistic 2 m × 1.5 m bed in a 3 m × 3.5 m room. Option A puts the 1 m × 0.6 m desk and 0.5 m × 0.5 m chair near the window, with a 0.45 m × 0.4 m bedside table beside the bed, a 0.9 m × 0.45 m dresser, and a 0.8 m bean bag. Option B moves the desk to the side wall and the bed to the opposite wall. Furniture is drawn to scale, with a clear route from the door. Measure the actual room, doorway and furniture before using either plan.',
-      'Sketch the lavender along the long edge at 50 cm spacing and the thyme at the front at 25 cm. Mark a setback from the edges before buying plants.',
+      '',
       'Small bag: NZ$4.50 ÷ 0.75 kg = NZ$6.00/kg. Large bag: NZ$6.60 ÷ 1.2 kg = NZ$5.50/kg. The large bag is NZ$0.50 cheaper per kilogram.',
       '10,000 mAh describes the battery capacity. 20 W is the advertised maximum USB-C output. Check the charging standard and power your phone accepts and buy a compatible cable if you need one.',
       'Say “sit” once, reward the sit, then pause. If your dog gets distracted, move somewhere quieter and finish with one easy attempt.',
