@@ -226,6 +226,8 @@
 .garden-plan { display: block; width: min(100%, 34rem); height: auto; margin: auto; }
 .garden-plan .garden-soil { fill: #d8c69b; stroke: #345b45; stroke-width: 4; }
 .garden-plan .garden-measure { fill: none; stroke: #52665a; stroke-width: 1.5; }
+.garden-plan .garden-spacing { fill: none; stroke: #344a3a; stroke-width: 1.5; }
+.garden-plan .garden-spacing-label { fill: #344a3a; font: 11px system-ui, sans-serif; font-weight: 700; }
 .garden-plan .garden-dimension { fill: #334b3c; font: 13px system-ui, sans-serif; font-weight: 700; }
 .garden-plan .garden-row-label { fill: #344a3a; font: 12px system-ui, sans-serif; font-weight: 600; }
 .garden-plan .garden-edge-label { fill: #596c5e; font: 11px system-ui, sans-serif; }

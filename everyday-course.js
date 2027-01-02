@@ -307,8 +307,8 @@
 
   function gardenPlanDiagram() {
     const lavender = [90,170,250,330].map(x => `<g class="garden-lavender"><path d="M${x} 95v13"/><circle cx="${x}" cy="84" r="5"/><circle cx="${x-7}" cy="89" r="5"/><circle cx="${x+7}" cy="89" r="5"/><circle cx="${x-5}" cy="97" r="5"/><circle cx="${x+5}" cy="97" r="5"/></g>`).join('');
-    const thyme = [70,110,150,190,230,270,310,350].map(x => `<g class="garden-thyme"><path d="M${x} 173v12"/><ellipse cx="${x-5}" cy="174" rx="5" ry="3"/><ellipse cx="${x+5}" cy="180" rx="5" ry="3"/><ellipse cx="${x-5}" cy="185" rx="5" ry="3"/></g>`).join('');
-    return `<figure class="garden-plan-figure"><svg class="garden-plan" viewBox="0 0 420 250" role="img" aria-label="Top-down sketch of a 2 metre by 1 metre garden bed. Four lavender plants are in a row along the back long edge, spaced 50 centimetres apart. Eight thyme plants are in a front row, spaced 25 centimetres apart.">
+    const thyme = [70,110,150,190,230,270,310,350].map(x => `<g class="garden-thyme"><path d="M${x} 157v12"/><ellipse cx="${x-5}" cy="158" rx="5" ry="3"/><ellipse cx="${x+5}" cy="164" rx="5" ry="3"/><ellipse cx="${x-5}" cy="169" rx="5" ry="3"/></g>`).join('');
+    return `<figure class="garden-plan-figure"><svg class="garden-plan" viewBox="0 0 420 250" role="img" aria-label="Top-down sketch of a 2 metre by 1 metre garden bed. Four lavender plants are in a row along the back long edge, spaced 50 centimetres centre to centre. Eight thyme plants are in a front row, spaced 25 centimetres centre to centre.">
       <text class="garden-dimension" x="210" y="20" text-anchor="middle">2 m</text>
       <path class="garden-measure" d="M50 29h320m0-4v8m-320-4v8"/>
       <text class="garden-dimension" x="20" y="125" text-anchor="middle" transform="rotate(-90 20 125)">1 m</text>
@@ -316,9 +316,13 @@
       <rect class="garden-soil" x="50" y="45" width="320" height="160" rx="7"/>
       <text class="garden-row-label" x="210" y="65" text-anchor="middle">Lavender · 50 cm between plants</text>
       ${lavender}
-      <text class="garden-row-label" x="210" y="145" text-anchor="middle">Thyme · 25 cm between plants</text>
+      <path class="garden-spacing" d="M90 114h80m-80-5v10m80-10v10"/>
+      <text class="garden-spacing-label" x="130" y="129" text-anchor="middle">50 cm</text>
+      <text class="garden-row-label" x="210" y="141" text-anchor="middle">Thyme · 25 cm between plants</text>
       ${thyme}
-      <text class="garden-edge-label" x="210" y="224" text-anchor="middle">Top-down · sunny garden bed</text>
+      <path class="garden-spacing" d="M70 179h40m-40-5v10m40-10v10"/>
+      <text class="garden-spacing-label" x="90" y="194" text-anchor="middle">25 cm</text>
+      <text class="garden-edge-label" x="210" y="224" text-anchor="middle">Top-down · sunny garden bed · spacing measured plant-centre to plant-centre</text>
     </svg></figure>`;
   }
 
