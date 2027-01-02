@@ -23,6 +23,10 @@
   background: #fff;
   text-decoration: none;
 }
+.course-card.is-complete { background: #edf0ec; border-color: #d5dbd5; color: #65716a; }
+.course-card.is-complete .course-order, .course-card.is-complete .course-card-foot { color: #69756d; }
+.course-card.is-complete p { color: #707a73; }
+.course-card.is-complete:hover { background: #e5e9e5; border-color: #c1cac2; }
 .course-card:hover { background: #f4f8ef; border-color: #a9c2a7; }
 .course-order, .course-time { color: #356342; font-size: .87rem; font-weight: 750; }
 .course-card h4 { margin: .3rem 0 .35rem; font-size: clamp(1.15rem, 3vw, 1.45rem); line-height: 1.18; letter-spacing: -.02em; }

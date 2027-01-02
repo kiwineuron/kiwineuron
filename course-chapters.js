@@ -240,9 +240,10 @@
 
   function chapterCard(chapter, completed) {
     const index = chapters.indexOf(chapter);
-    const status = isComplete(chapter, completed) ? 'Complete' : chapter.lessons.length + ' interactive lessons';
+    const done = isComplete(chapter, completed);
+    const status = done ? 'Complete' : chapter.lessons.length + ' interactive lessons';
     return `<li>
-      <a class="course-card" href="${chapterHref(index)}">
+      <a class="course-card${done ? ' is-complete' : ''}" href="${chapterHref(index)}">
         <span class="course-order">Chapter ${index + 1}</span>
         <h4>${chapter.title}</h4>
         <p>${chapter.description}</p>
