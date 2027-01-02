@@ -14,7 +14,7 @@
     ],
     [
       'Example reply format: “I checked the official electricity network outage page for [suburb] at [time checked]. It reports [current status]. I also found [brief summary of recent local reports, if any]. The official page was updated at [time].” The bracketed text must come from live search results. This is a practice example, not a current outage report.',
-      'The difference is NZ$16 per week. Across four weeks that is 16 × 4 = NZ$64 in this example.',
+      'You would save NZ$16 each week. Across four weeks, NZ$16 per week × 4 weeks = NZ$64 total savings.',
       'Desk A fits at 95 cm and NZ$120. Desk B is 5 cm too wide and NZ$20 over budget. Check chair clearance and delivery before choosing.',
       'Layout A puts the desk beneath the window and the bed along the opposite wall. Layout B puts the desk on the adjacent wall, with the chair facing sideways to the window. Both leave a path from the door. Check the desk depth and chair clearance against your own measurements.',
       'Sketch the lavender along the long edge at 50 cm spacing and the thyme at the front at 25 cm. Mark a setback from the edges before buying plants.',
