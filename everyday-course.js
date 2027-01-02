@@ -55,9 +55,9 @@
           'Adapt a team drawing-and-guessing game for two people using paper and pencils. Give us a way to take turns and a cooperative version where we can play without points.',
           [[/two|2\b/i,'Give the number of players.'],[/draw|guess/i,'Name what to keep about the game.'],[/cooperat|take turns|points|rule/i,'Ask for rules you can try.']]],
         ['Get more out of a phone camera',
-          'Your evening photos of your stationary pet look blurry. Ask ChatGPT for three ways to improve them using your current phone, and ask how to compare the results.',
+          'Your evening photos of your pet look blurry. Ask ChatGPT for three ways to improve them using your current phone, and ask how to compare the results.',
           'Give ChatGPT the conditions and ask for simple changes you can test.',
-          'My evening photos of my pet are blurry, even when the pet is still. I’m using my current phone. Suggest three camera settings or techniques I can try, and tell me how to compare the results.',
+          'My evening photos of my pet are blurry. I’m using my current phone. Suggest three camera settings or techniques I can try, and tell me how to compare the results.',
           [[/evening|indoors|low light/i,'Describe the lighting.'],[/blurr/i,'Describe the problem you can see.'],[/test|try|one.*time|compar/i,'Ask for something you can test or compare.']]]
       ]
     },
