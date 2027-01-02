@@ -84,10 +84,10 @@
           'I need a desk for a small room. The space is 105 cm wide by 60 cm deep, and my budget is NZ$150. Desk A is 90 cm by 45 cm, costs NZ$120 and has no drawers. Desk B is 100 cm by 55 cm, costs NZ$145 and has two drawers. Compare their workspace, storage and remaining clearance, then tell me what to measure before I choose.',
           [[/105\s*cm.*60\s*cm|60\s*cm.*105\s*cm/i,'Give both measurements of the available space.'],[/150/i,'Give your NZ$150 budget.'],[/90\s*cm|45\s*cm/i,'Include Desk A’s size.'],[/100\s*cm|55\s*cm/i,'Include Desk B’s size.'],[/drawer|storage/i,'Include the storage difference.'],[/clearance|measure|check/i,'Ask what space or measurements to check before buying.']]],
         ['Watch ChatGPT suggest two room layouts',
-          'Ask ChatGPT to suggest two layouts for an empty 3 m by 3.5 m bedroom. You want to fit a bed, a desk near the window, and a chair. Ask it to keep a clear path from the door and show each option as a simple top-down floor plan.',
+          'Ask ChatGPT to plan an empty 3 m by 3.5 m bedroom using furniture with realistic dimensions: a 2 m long bed, bedside table, desk, chair, dresser, and bean bag. Ask for two top-down layouts that keep a clear path from the door, with every item drawn to scale.',
           'Write a brief for a simple floor-plan sketch or a text layout. Give dimensions and the hard constraints.',
-          'I have an empty 3 m by 3.5 m bedroom. I want to add a bed, a desk near the window, and a chair. Suggest two different top-down floor-plan layouts, keep a clear path from the door, and label any furniture sizes you assume.',
-          [[/3\.5/i,'Use both room dimensions.'],[/window/i,'Say where the desk needs to go.'],[/door/i,'Ask it to keep the door path clear.']]],
+          'I have an empty 3 m by 3.5 m bedroom. Plan two different top-down layouts with a 2 m × 1.5 m bed, a 1 m × 0.6 m desk near the window, a 0.5 m × 0.5 m chair, a 0.45 m × 0.4 m bedside table, a 0.9 m × 0.45 m dresser, and a 0.8 m × 0.8 m bean bag. Draw every item to scale, avoid overlaps, and keep a clear walking path from the door.',
+          [[/3\s*m.*3\.5|3\.5\s*m.*3/i,'Use both room dimensions.'],[/2\s*m|200\s*cm/i,'Specify the bed is 2 m long.'],[/bedside|dresser|bean.?bag/i,'Include the additional bedroom furniture.'],[/window/i,'Say where the desk needs to go.'],[/door|path|route/i,'Ask it to keep the door path clear.'],[/scale|dimension|size/i,'Ask for realistic dimensions and a scaled plan.']]],
         ['Give a garden plan room to grow',
           'Ask ChatGPT to lay out lavender and thyme in your sunny 2 m by 1 m garden bed. Use the plant-tag spacing: 50 cm for lavender and 25 cm for thyme. Ask for a simple top-down sketch.',
           'Ask for a rough layout using the supplied spacing rather than guessing new spacing.',
@@ -290,17 +290,17 @@
   function roomLayoutDiagram(layout) {
     const empty = layout === 'empty';
     const furniture = empty ? '' : layout === 'a'
-      ? `<g class="room-furniture"><rect x="129" y="39" width="98" height="37" rx="4"/><text x="178" y="62" text-anchor="middle">Desk</text><rect x="49" y="91" width="93" height="64" rx="7"/><text x="95" y="126" text-anchor="middle">Bed</text><circle cx="180" cy="101" r="15"/><text x="180" y="105" text-anchor="middle">Chair</text></g><path class="room-walkway" d="M88 169 L103 145 L103 88 L120 78"/>`
-      : `<g class="room-furniture"><rect x="48" y="40" width="94" height="62" rx="7"/><text x="95" y="75" text-anchor="middle">Bed</text><rect x="218" y="78" width="43" height="76" rx="4"/><text x="240" y="119" text-anchor="middle" transform="rotate(-90 240 119)">Desk</text><circle cx="194" cy="113" r="15"/><text x="194" y="117" text-anchor="middle">Chair</text></g><path class="room-walkway" d="M88 169 L105 148 L105 119 L171 119"/>`;
-    return `<svg class="room-layout-plan" viewBox="0 0 320 218" role="img" aria-label="${empty ? 'Empty bedroom floor plan with a window on the top wall and a door at the lower left' : `Bedroom floor plan, option ${layout.toUpperCase()}, showing furniture and a clear path from the door`}">
-      <rect class="room-floor" x="40" y="30" width="240" height="150" rx="2"/>
-      <path class="room-wall" d="M40 180V30H280V180M40 180H57M96 180H280"/>
-      <path class="room-window" d="M135 30H220M135 24V36M220 24V36"/>
-      <text class="room-label" x="178" y="18" text-anchor="middle">Window</text>
-      <path class="room-door" d="M57 180V141A39 39 0 0 1 96 180"/>
-      <text class="room-label" x="76" y="205" text-anchor="middle">Door</text>
-      <text class="room-label" x="160" y="201" text-anchor="middle">3.5 m</text>
-      <text class="room-label" x="20" y="105" text-anchor="middle" transform="rotate(-90 20 105)">3 m</text>
+      ? `<g class="room-furniture"><rect x="48" y="38" width="72" height="43" rx="3"/><text x="84" y="57" text-anchor="middle">Desk</text><text x="84" y="70" text-anchor="middle">1 × 0.6 m</text><rect x="128" y="40" width="36" height="36" rx="5"/><text x="146" y="55" text-anchor="middle">Chair</text><text x="146" y="67" text-anchor="middle">0.5 m</text><rect x="48" y="92" width="144" height="108" rx="6"/><text x="120" y="143" text-anchor="middle">Bed</text><text x="120" y="158" text-anchor="middle">2 × 1.5 m</text><rect x="196" y="94" width="32" height="29" rx="3"/><text x="212" y="106" text-anchor="middle">Bedside</text><text x="212" y="117" text-anchor="middle">0.45 × 0.4</text><rect x="216" y="132" width="65" height="32" rx="3"/><text x="248" y="145" text-anchor="middle">Dresser</text><text x="248" y="157" text-anchor="middle">0.9 × 0.45</text><ellipse cx="245" cy="199" rx="29" ry="29"/><text x="245" y="197" text-anchor="middle">Bean bag</text><text x="245" y="209" text-anchor="middle">0.8 m</text></g><path class="room-walkway" d="M80 239 L110 219 L199 219 L199 170"/>`
+      : `<g class="room-furniture"><rect x="48" y="38" width="43" height="72" rx="3"/><text x="69" y="68" text-anchor="middle" transform="rotate(-90 69 68)">Desk 1 × 0.6 m</text><rect x="98" y="40" width="36" height="36" rx="5"/><text x="116" y="55" text-anchor="middle">Chair</text><text x="116" y="67" text-anchor="middle">0.5 m</text><rect x="180" y="82" width="108" height="144" rx="6"/><text x="234" y="147" text-anchor="middle">Bed</text><text x="234" y="162" text-anchor="middle">2 × 1.5 m</text><rect x="180" y="42" width="32" height="29" rx="3"/><text x="196" y="54" text-anchor="middle">Bedside</text><text x="196" y="65" text-anchor="middle">0.45 × 0.4</text><rect x="48" y="186" width="65" height="32" rx="3"/><text x="80" y="199" text-anchor="middle">Dresser</text><text x="80" y="211" text-anchor="middle">0.9 × 0.45</text><ellipse cx="130" cy="145" rx="29" ry="29"/><text x="130" y="143" text-anchor="middle">Bean bag</text><text x="130" y="155" text-anchor="middle">0.8 m</text></g><path class="room-walkway" d="M80 239 L120 226 L160 226 L160 120"/>`;
+    return `<svg class="room-layout-plan" viewBox="0 0 320 285" role="img" aria-label="${empty ? 'Empty 3.5 by 3 metre bedroom floor plan with a window on the top wall and a door at the lower left' : `Bedroom floor plan, option ${layout.toUpperCase()}, with furniture drawn to scale and a clear path from the door`}">
+      <rect class="room-floor" x="40" y="30" width="252" height="216" rx="2"/>
+      <path class="room-wall" d="M40 246V30H292V246M40 246H57M96 246H292"/>
+      <path class="room-window" d="M125 30H210M125 24V36M210 24V36"/>
+      <text class="room-label" x="168" y="18" text-anchor="middle">Window</text>
+      <path class="room-door" d="M57 246V207A39 39 0 0 1 96 246"/>
+      <text class="room-label" x="76" y="271" text-anchor="middle">Door</text>
+      <text class="room-label" x="166" y="266" text-anchor="middle">3.5 m</text>
+      <text class="room-label" x="20" y="138" text-anchor="middle" transform="rotate(-90 20 138)">3 m</text>
       ${furniture}
     </svg>`;
   }
@@ -339,7 +339,7 @@
       <section class="card discovery-reply" id="discovery-reply" hidden>
         <h2 id="discovery-reply-title" tabindex="-1">What this can do</h2>
         <p class="muted">Sample ChatGPT reply for this situation</p>
-        ${roomLayoutDemo ? `<p>ChatGPT suggested two ways to place the furniture while leaving a route from the door.</p><div class="room-layout-options"><article><h3>Option A · Desk by the window</h3>${roomLayoutDiagram('a')}<p>Put the desk under the window, with the bed along the opposite wall and the chair beside the desk.</p></article><article><h3>Option B · Desk on the side wall</h3>${roomLayoutDiagram('b')}<p>Put the desk against the side wall, with the bed opposite and the chair turned toward the window.</p></article></div><p class="muted">These are rough examples. Check your actual furniture sizes and walking space.</p>` : `<div class="discovery-reply-content">${result}</div>`}
+        ${roomLayoutDemo ? `<p>ChatGPT suggested two ways to place the furniture while leaving a route from the door. Both plans use the same realistic dimensions and scale.</p><div class="room-layout-options"><article><h3>Option A · Desk by the window</h3>${roomLayoutDiagram('a')}<p>The 2 m × 1.5 m bed sits along the left wall. The 1 m × 0.6 m desk and chair are by the window; bedside table, dresser and bean bag fit on the other side.</p></article><article><h3>Option B · Desk on the side wall</h3>${roomLayoutDiagram('b')}<p>The same bed sits along the right wall, with the desk on the side wall near the window. The bedside table, dresser and bean bag stay clear of the door route.</p></article></div><p class="muted">Furniture is shown to scale: bed 2 × 1.5 m; desk 1 × 0.6 m; chair 0.5 × 0.5 m; bedside table 0.45 × 0.4 m; dresser 0.9 × 0.45 m; bean bag 0.8 × 0.8 m. Measure your own room and furniture before arranging them.</p>` : `<div class="discovery-reply-content">${result}</div>`}
         <div class="everyday-actions">
           <a id="everyday-next" class="course-button" href="${after.href}">${after.label}</a>
           <button type="button" id="discovery-expand" aria-expanded="false" aria-controls="discovery-refine">${demo ? 'Try your own prompt' : 'Refine your prompt'} · +${bonusXP} XP</button>
