@@ -234,6 +234,20 @@
 .garden-lavender path, .garden-thyme path { fill: none; stroke: #456a3f; stroke-width: 2; stroke-linecap: round; }
 .garden-lavender circle { fill: #9b78b5; stroke: #6e5482; stroke-width: 1; }
 .garden-thyme ellipse { fill: #6f9e62; stroke: #456a3f; stroke-width: 1; }
+.paint-sample-figure { margin: 1rem 0 .2rem; }
+.paint-sample-open { display: block; width: min(100%, 44rem); margin: auto; padding: 0; overflow: hidden; border: 1px solid #d6e5cd; border-radius: .85rem; background: #fffefa; color: #344a3a; cursor: zoom-in; text-align: left; }
+.paint-sample-open img { display: block; width: 100%; height: auto; }
+.paint-sample-open span { display: block; padding: .55rem .75rem; font-size: .88rem; text-align: center; }
+.paint-photo-dialog { width: min(96vw, 70rem); max-width: none; max-height: 94vh; padding: .75rem; overflow: hidden; border: 1px solid #d6e5cd; border-radius: 1rem; color: #243b2e; background: #fffefa; }
+.paint-photo-dialog::backdrop { background: rgb(20 28 24 / .78); }
+.paint-photo-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.paint-photo-heading h2 { margin: .1rem 0 .6rem; font-size: 1.1rem; }
+.paint-photo-heading button { min-width: 2.5rem; min-height: 2.5rem; border: 0; border-radius: 50%; background: #e8eee4; color: #243b2e; font-size: 1.5rem; cursor: pointer; }
+.paint-photo-stage { max-height: 76vh; overflow: auto; border-radius: .45rem; background: #f1f0eb; }
+.paint-photo-stage img { display: block; width: auto; max-width: 100%; max-height: 76vh; height: auto; margin: auto; transform-origin: center center; }
+.paint-photo-controls { display: flex; align-items: center; justify-content: center; gap: .8rem; padding-top: .6rem; }
+.paint-photo-controls button { min-width: 2.75rem; min-height: 2.5rem; border: 1px solid #b7c8b6; border-radius: .5rem; background: #edf3e9; color: #243b2e; font-size: 1.3rem; cursor: pointer; }
+.paint-photo-controls span { min-width: 3.5rem; text-align: center; font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) { .room-layout-options { grid-template-columns: 1fr; } }
 
 .course-support-backdrop { position: fixed; z-index: 1200; inset: 0; display: grid; place-items: center; padding: 1rem; background: rgb(18 34 26 / .68); }

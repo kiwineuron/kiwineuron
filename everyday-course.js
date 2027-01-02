@@ -331,6 +331,7 @@
     const demo = content[chapter]?.demo === index;
     const roomLayoutDemo = chapter === 1 && index === 3;
     const gardenPlanReply = chapter === 1 && index === 4;
+    const paintColourReply = chapter === 1 && index === 8;
     const id = route(chapter,index);
     const total = numberOfLessons(chapter);
     let saved = readProgress()[id] || {};
@@ -361,7 +362,7 @@
       <section class="card discovery-reply" id="discovery-reply" hidden>
         <h2 id="discovery-reply-title" tabindex="-1">What this can do</h2>
         <p class="muted">Sample ChatGPT reply for this situation</p>
-        ${roomLayoutDemo ? `<p>Both layouts keep a clear route from the door. Each bedside table is fully shown and labeled, and sits alongside the bed’s long edge near a wall.</p><div class="room-layout-options"><article><h3>Option A · Desk on the right</h3>${roomLayoutDiagram('a')}<p>The bedside table is between the left wall and the bed’s long edge. The desk is on the right side, with its chair centered just below it.</p></article><article><h3>Option B · Bed on the right</h3>${roomLayoutDiagram('b')}<p>The bedside table sits at the bed’s top-left corner along its side. The desk is turned 90° on the left wall, with its chair centered below; the dresser is also turned 90°, and the blue bean bag sits at the bottom right.</p></article></div><p class="muted">Furniture is drawn to scale: bed 2 × 1.5 m; desk 1 × 0.6 m; chair 0.5 × 0.5 m; bedside table 0.45 × 0.4 m; dresser 0.9 × 0.45 m; bean bag 0.8 × 0.8 m. Check your own room and furniture measurements before arranging them.</p>` : gardenPlanReply ? gardenPlanDiagram() : `<div class="discovery-reply-content">${result}</div>`}
+        ${roomLayoutDemo ? `<p>Both layouts keep a clear route from the door. Each bedside table is fully shown and labeled, and sits alongside the bed’s long edge near a wall.</p><div class="room-layout-options"><article><h3>Option A · Desk on the right</h3>${roomLayoutDiagram('a')}<p>The bedside table is between the left wall and the bed’s long edge. The desk is on the right side, with its chair centered just below it.</p></article><article><h3>Option B · Bed on the right</h3>${roomLayoutDiagram('b')}<p>The bedside table sits at the bed’s top-left corner along its side. The desk is turned 90° on the left wall, with its chair centered below; the dresser is also turned 90°, and the blue bean bag sits at the bottom right.</p></article></div><p class="muted">Furniture is drawn to scale: bed 2 × 1.5 m; desk 1 × 0.6 m; chair 0.5 × 0.5 m; bedside table 0.45 × 0.4 m; dresser 0.9 × 0.45 m; bean bag 0.8 × 0.8 m. Check your own room and furniture measurements before arranging them.</p>` : gardenPlanReply ? gardenPlanDiagram() : paintColourReply ? `<div class="discovery-reply-content">${result}</div><figure class="paint-sample-figure"><button type="button" id="paint-image-open" class="paint-sample-open" aria-label="Expand bedroom comparison photo and zoom in"><img src="./paint-comparison-bedroom.png" alt="Side-by-side bedroom comparison: warm white walls on the left and pale sage walls on the right, with notes about each colour below"><span>Click to expand and zoom in to read the notes</span></button></figure><dialog class="paint-photo-dialog" id="paint-photo-dialog" aria-labelledby="paint-photo-title"><div class="paint-photo-heading"><h2 id="paint-photo-title">Warm white vs pale sage</h2><button type="button" id="paint-photo-close" aria-label="Close expanded photo">×</button></div><div class="paint-photo-stage"><img id="paint-photo-full" src="./paint-comparison-bedroom.png" alt="Expanded bedroom comparison with warm white and pale sage walls, and descriptions of both colours"></div><div class="paint-photo-controls"><button type="button" id="paint-zoom-out" aria-label="Zoom out">−</button><span id="paint-zoom-level" aria-live="polite">100%</span><button type="button" id="paint-zoom-in" aria-label="Zoom in">+</button></div></dialog>` : `<div class="discovery-reply-content">${result}</div>`}
         <div class="everyday-actions">
           <a id="everyday-next" class="course-button" href="${after.href}">${after.label}</a>
           <button type="button" id="discovery-expand" aria-expanded="false" aria-controls="discovery-refine">${demo ? 'Try your own prompt' : 'Refine your prompt'} · +${bonusXP} XP</button>
@@ -393,6 +394,28 @@
     const second = find('#discovery-second');
     const bonus = find('#discovery-bonus');
     const count = find('#everyday-count');
+    const paintDialog = find('#paint-photo-dialog');
+    if (paintDialog) {
+      const photo = find('#paint-photo-full');
+      const level = find('#paint-zoom-level');
+      let zoom = 1;
+      const setZoom = value => {
+        zoom = Math.max(1,Math.min(2.5,value));
+        photo.style.transform = 'scale(' + zoom + ')';
+        level.textContent = Math.round(zoom * 100) + '%';
+      };
+      find('#paint-image-open').addEventListener('click',() => {
+        setZoom(1);
+        paintDialog.showModal();
+        find('#paint-photo-close').focus();
+      });
+      find('#paint-photo-close').addEventListener('click',() => paintDialog.close());
+      find('#paint-zoom-in').addEventListener('click',() => setZoom(zoom + .25));
+      find('#paint-zoom-out').addEventListener('click',() => setZoom(zoom - .25));
+      paintDialog.addEventListener('click',event => {
+        if (event.target === paintDialog) paintDialog.close();
+      });
+    }
     const update = change => {
       saveProgress(id,change);
       saved = readProgress()[id];
